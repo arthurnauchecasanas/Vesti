@@ -1,0 +1,222 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import type { AppState, Garment, Outfit, OutfitItems, Profile, Weather } from '../domain/types';
+import { defaultProfile, demoWardrobe, demoWeather } from '../data/demo';
+import { LocalRepository } from '../services/storage/repository';
+import { emptyTaste, learn, outfitIds, describeTaste } from '../services/stylist/taste';
+import { generateLocal, canGenerate, type StyleContext } from '../services/stylist/engine';
+import { resolveAI, AIError, type StylistAI } from '../services/ai';
+import { uid, todayKey } from '../lib/util';
+
+const repo = new LocalRepository();
+
+const initial = (): AppState => ({
+  version: 1,
+  onboarded: false,
+  profile: defaultProfile,
+  wardrobe: [],
+  outfits: [],
+  generatedCount: 0,
+  taste: emptyTaste(),
+  weather: demoWeather,
+  engine: 'auto',
+});
+
+type Action =
+  | { type: 'finishOnboarding'; profile: Profile; withDemo: boolean }
+  | { type: 'profile'; profile: Partial<Profile> }
+  | { type: 'addGarment'; garment: Garment }
+  | { type: 'updateGarment'; garment: Garment }
+  | { type: 'deleteGarment'; id: string }
+  | { type: 'loadDemo' }
+  | { type: 'setDirty'; ids: string[]; dirty: boolean }
+  | { type: 'addOutfits'; outfits: Outfit[]; today?: boolean }
+  | { type: 'updateItems'; id: string; items: OutfitItems; explanation?: string }
+  | { type: 'feedback'; id: string; value: 'like' | 'dislike' | undefined }
+  | { type: 'toggleSave'; id: string }
+  | { type: 'wear'; id: string }
+  | { type: 'weather'; weather: Weather }
+  | { type: 'engine'; engine: AppState['engine'] }
+  | { type: 'reset' };
+
+function reducer(s: AppState, a: Action): AppState {
+  switch (a.type) {
+    case 'finishOnboarding':
+      return { ...s, onboarded: true, profile: a.profile, wardrobe: a.withDemo ? mergeDemo(s.wardrobe) : s.wardrobe };
+    case 'profile':
+      return { ...s, profile: { ...s.profile, ...a.profile } };
+    case 'addGarment':
+      return { ...s, wardrobe: [a.garment, ...s.wardrobe] };
+    case 'updateGarment':
+      return { ...s, wardrobe: s.wardrobe.map((g) => (g.id === a.garment.id ? a.garment : g)) };
+    case 'deleteGarment': {
+      // An outfit must never reference a garment that no longer exists.
+      const outfits = s.outfits.filter((o) => !outfitIds(o).includes(a.id));
+      return { ...s, wardrobe: s.wardrobe.filter((g) => g.id !== a.id), outfits, todayOutfitId: outfits.some((o) => o.id === s.todayOutfitId) ? s.todayOutfitId : undefined };
+    }
+    case 'setDirty':
+      return { ...s, wardrobe: s.wardrobe.map((g) => (a.ids.includes(g.id) ? { ...g, dirty: a.dirty || undefined } : g)) };
+    case 'loadDemo':
+      return { ...s, wardrobe: mergeDemo(s.wardrobe) };
+    case 'addOutfits':
+      return {
+        ...s,
+        outfits: [...a.outfits, ...s.outfits].slice(0, 120),
+        generatedCount: s.generatedCount + a.outfits.length,
+        ...(a.today && a.outfits[0] ? { todayOutfitId: a.outfits[0].id, todayDate: todayKey() } : {}),
+      };
+    case 'updateItems':
+      return { ...s, outfits: s.outfits.map((o) => (o.id === a.id ? { ...o, items: a.items, explanation: a.explanation ?? o.explanation } : o)) };
+    case 'feedback': {
+      const o = s.outfits.find((x) => x.id === a.id);
+      if (!o) return s;
+      let taste = s.taste;
+      if (o.feedback) taste = learn(taste, o, s.wardrobe, o.feedback === 'like' ? -1 : 1); // undo previous
+      if (a.value) taste = learn(taste, o, s.wardrobe, a.value === 'like' ? 1 : -1);
+      return { ...s, taste, outfits: s.outfits.map((x) => (x.id === a.id ? { ...x, feedback: a.value } : x)) };
+    }
+    case 'toggleSave': {
+      const o = s.outfits.find((x) => x.id === a.id);
+      if (!o) return s;
+      const taste = learn(s.taste, o, s.wardrobe, o.saved ? -0.6 : 0.6);
+      return { ...s, taste, outfits: s.outfits.map((x) => (x.id === a.id ? { ...x, saved: !x.saved } : x)) };
+    }
+    case 'wear': {
+      const o = s.outfits.find((x) => x.id === a.id);
+      if (!o || o.wornAt?.slice(0, 10) === todayKey()) return s;
+      const ids = outfitIds(o);
+      const now = new Date().toISOString();
+      return {
+        ...s,
+        taste: learn(s.taste, o, s.wardrobe, 0.4),
+        wardrobe: s.wardrobe.map((g) => (ids.includes(g.id) ? { ...g, wearCount: g.wearCount + 1, lastWornAt: now } : g)),
+        outfits: s.outfits.map((x) => (x.id === a.id ? { ...x, wornAt: now } : x)),
+      };
+    }
+    case 'weather':
+      return { ...s, weather: a.weather };
+    case 'engine':
+      return { ...s, engine: a.engine };
+    case 'reset':
+      return initial();
+  }
+}
+
+function mergeDemo(w: Garment[]) {
+  const have = new Set(w.map((g) => g.id));
+  return [...w, ...demoWardrobe().filter((g) => !have.has(g.id))];
+}
+
+export interface Toast { id: number; text: string; tone?: 'info' | 'error' }
+
+interface Ctx {
+  state: AppState;
+  dispatch: (a: Action) => void;
+  ai: StylistAI | null;
+  aiReady: boolean;
+  toast: (text: string, tone?: Toast['tone']) => void;
+  toasts: Toast[];
+  generate: (opts?: { count?: number; today?: boolean; keep?: Partial<OutfitItems>; forceLocal?: boolean }) => Promise<Outfit[]>;
+  generating: boolean;
+  styleContext: () => StyleContext;
+  storageWarning: string | null;
+  disableAI: () => void;
+}
+
+const VestiContext = createContext<Ctx | null>(null);
+
+export function VestiProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, undefined, () => repo.load() ?? initial());
+  const [ai, setAi] = useState<StylistAI | null>(null);
+  const [aiReady, setAiReady] = useState(false);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [generating, setGenerating] = useState(false);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  useEffect(() => {
+    const r = repo.save(state);
+    setStorageWarning(r.ok ? null : r.reason === 'quota'
+      ? 'Stockage plein : les dernières photos ne sont pas enregistrées sur cet appareil.'
+      : 'Stockage indisponible ici : tes données ne seront pas conservées après fermeture.');
+  }, [state]);
+
+  useEffect(() => {
+    let alive = true;
+    resolveAI().then((p) => { if (alive) { setAi(p); setAiReady(true); } });
+    return () => { alive = false; };
+  }, []);
+
+  const toast = useCallback((text: string, tone: Toast['tone'] = 'info') => {
+    const id = Date.now() + Math.random();
+    setToasts((t) => [...t, { id, text, tone }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3600);
+  }, []);
+
+  const styleContext = useCallback((): StyleContext => {
+    const s = stateRef.current;
+    return { wardrobe: s.wardrobe.filter((g) => !g.dirty), profile: s.profile, taste: s.taste, weather: s.weather, recent: s.outfits.slice(0, 8) };
+  }, []);
+
+  const generate = useCallback<Ctx['generate']>(async (opts = {}) => {
+    const s = stateRef.current;
+    // Pieces in the laundry are never sent to Claude nor to the local engine.
+    const clean = s.wardrobe.filter((g) => !g.dirty);
+    if (!canGenerate(clean)) {
+      if (canGenerate(s.wardrobe)) toast('Trop de pièces au sale : il manque un haut, un bas ou des chaussures propres.', 'error');
+      return [];
+    }
+    const keptIds = opts.keep ? [opts.keep.top, opts.keep.bottom, opts.keep.shoes, opts.keep.outerwear, ...(opts.keep.accessories ?? [])].filter(Boolean) : [];
+    if (keptIds.some((id) => !clean.some((g) => g.id === id))) { toast('Cette pièce est au sale.', 'error'); return []; }
+    const count = opts.count ?? 1;
+    setGenerating(true);
+    const make = (p: { items: OutfitItems; title: string; explanation: string }, source: Outfit['source']): Outfit => ({
+      id: uid('o'), items: p.items, title: p.title, explanation: p.explanation, source,
+      createdAt: new Date().toISOString(), weather: { tempC: s.weather.tempC, condition: s.weather.condition },
+    });
+    let outfits: Outfit[] = [];
+    try {
+      if (ai && s.engine === 'auto' && !opts.forceLocal) {
+        try {
+          const props = await ai.generateOutfits({
+            wardrobe: clean, profile: s.profile, weather: s.weather,
+            tasteSummary: describeTaste(s.taste, s.wardrobe),
+            recentOutfits: s.outfits.slice(0, 5).map((o) => o.items), count, keep: opts.keep,
+          });
+          outfits = props.slice(0, count).map((p) => make(p, 'claude'));
+        } catch (e) {
+          if (e instanceof AIError && e.code === 'not_granted') setAi(null);
+          const msg = e instanceof AIError && e.code === 'not_granted'
+            ? 'Accès à Claude refusé : le moteur local prend le relais.'
+            : 'Claude n’a pas pu répondre : proposition du moteur local.';
+          toast(msg, 'error');
+        }
+      }
+      if (outfits.length < count) {
+        const local = generateLocal(styleContext(), count - outfits.length, opts.keep);
+        if (!ai || s.engine === 'local' || opts.forceLocal) await new Promise((r) => setTimeout(r, 650)); // let the loading state breathe
+        outfits = [...outfits, ...local.map((c) => make(c, 'local'))];
+      }
+      if (outfits.length) dispatch({ type: 'addOutfits', outfits, today: opts.today });
+      return outfits;
+    } finally {
+      setGenerating(false);
+    }
+  }, [ai, toast, styleContext]);
+
+  const disableAI = useCallback(() => setAi(null), []);
+  const value = useMemo<Ctx>(() => ({ state, dispatch, ai, aiReady, toast, toasts, generate, generating, styleContext, storageWarning, disableAI }),
+    [state, ai, aiReady, toast, toasts, generate, generating, styleContext, storageWarning, disableAI]);
+  return <VestiContext.Provider value={value}>{children}</VestiContext.Provider>;
+}
+
+export function useVesti() {
+  const c = useContext(VestiContext);
+  if (!c) throw new Error('useVesti outside provider');
+  return c;
+}
+
+export const useGarment = (id?: string) => {
+  const { state } = useVesti();
+  return id ? state.wardrobe.find((g) => g.id === id) : undefined;
+};

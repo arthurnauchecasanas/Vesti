@@ -1,0 +1,14 @@
+# Déploiement en un clic sur Render (Blueprint) : site + IA dans un seul service.
+services:
+  - type: web
+    name: vesti
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: NODE_VERSION
+        value: "22"

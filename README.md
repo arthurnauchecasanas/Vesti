@@ -1,0 +1,88 @@
+# VESTI — Ton dressing, ton styliste personnel
+
+Première version interactive (v0.1) de VESTI, une app mobile de styliste personnel.
+Slogan : *Ton dressing, ton style, des possibilités infinies.*
+
+## Lancer le projet
+
+```bash
+npm install
+npm run dev              # http://localhost:5173 (ouvre-le sur ton téléphone via l'IP locale)
+npm run build            # le site web → dist/
+npm start                # sert le site + l'IA sur http://localhost:8787 (PORT pour changer)
+npm run build:artifact   # un seul fichier HTML autonome → dist-artifact/index.html
+```
+
+## Mettre le site en ligne
+
+La version site web est une vraie app installable : icône sur l'écran d'accueil (« Ajouter à l'écran d'accueil »),
+plein écran, appareil photo qui s'ouvre directement, météo réelle de ta position, et fonctionne hors connexion.
+
+**Option A : site + IA Claude (recommandé).** Un seul service Node sert le site et l'API, la clé reste sur le serveur.
+Sur Render, Railway ou Fly.io : nouveau service depuis ce dossier (le `Dockerfile` suffit), variable
+`ANTHROPIC_API_KEY=sk-ant-...`, c'est tout. Le site détecte tout seul que l'IA est disponible (`/health`).
+Sans Docker : commande de build `npm install && npm run build`, commande de démarrage `npm start`.
+
+**Option B : site seul, sans IA, en 1 minute.** Glisse le dossier `dist/` sur https://app.netlify.com/drop
+(ou Vercel / GitHub Pages). Tout marche avec le moteur local de tenues ; la reconnaissance photo par Claude est désactivée.
+
+Dans les deux cas il faut du HTTPS (fourni par ces hébergeurs) pour la caméra, la géolocalisation et l'installation.
+
+## Stack
+
+- **React 18 + TypeScript + Vite** : web app mobile-first (PWA-ready).
+  Pour l'App Store / Play Store, la même base s'emballe avec **Capacitor** (`npx cap add ios`),
+  ce qui donne accès à l'appareil photo natif sans réécrire l'interface.
+- **CSS maison** (design tokens dans `src/styles/global.css`), icônes `lucide-react`.
+- Polices Google Fonts : Bodoni Moda (logo), Instrument Serif (titres), Manrope (interface).
+- **Serveur IA** optionnel : Hono + SDK Anthropic (`server/index.ts`).
+
+## Architecture
+
+```
+src/
+  domain/        types (Garment, Outfit, Profile…) et catalogue (catégories, styles, palette)
+  data/demo.ts   dressing de démonstration (30 pièces) + météo de démo
+  store/         état global (reducer) + orchestration de la génération
+  services/
+    ai/          couche IA : interface StylistAI, prompts, schémas JSON, validation
+      claudeArtifact.ts  Claude via claude.ai (aucune clé)
+      claudeHttp.ts      Claude via ton serveur (clé côté serveur)
+      validate.ts        n'accepte QUE des identifiants présents dans le dressing
+    stylist/     moteur local (règles d'harmonie, météo, goûts appris), sans IA
+    storage/     Repository (localStorage aujourd'hui, Supabase/Firebase demain)
+    weather/     Open-Meteo (gratuit, sans clé) + préréglages de démo
+    image.ts     compression des photos, estimation de la couleur
+  components/    TabBar, OutfitBoard (composition flat-lay), GarmentArt (illustrations SVG), formulaires…
+  screens/       Onboarding, Accueil, Dressing, Scanner, Tenue, Statistiques, Profil
+server/index.ts  API /api/ai/recognize et /api/ai/outfits
+```
+
+### Règle absolue : jamais de vêtement inventé
+Claude reçoit le dressing sous forme `{id, nom, catégorie, couleur, styles…}` et doit répondre
+avec des **identifiants**. `validateOutfits()` rejette toute tenue dont un id n'existe pas
+ou n'est pas dans la bonne catégorie, côté app **et** côté serveur. Si rien de valide ne revient,
+le moteur local prend le relais et l'interface l'indique (« Moteur local »).
+
+### Apprentissage des goûts
+`services/stylist/taste.ts` tient un modèle de préférences simple : score par pièce, par paire
+de pièces, par style et par couleur. Il évolue avec « J'aime / Pas pour moi », les sauvegardes et
+« Je la porte aujourd'hui ». Ce résumé est envoyé à Claude et utilisé par le moteur local.
+
+## Ce qu'il faut configurer
+
+| Besoin | Quoi faire | Statut v0.1 |
+| --- | --- | --- |
+| Claude dans l'aperçu claude.ai | Rien : l'app utilise `claude.use("sample")` et demande l'accord de l'utilisateur au premier appel | Prêt |
+| Claude sur le site web | Clé **`ANTHROPIC_API_KEY`** sur le serveur (`npm start`). Si l'API est sur un autre domaine que le site : build avec **`VITE_VESTI_API_URL=https://ton-serveur`** | Prêt, à déployer |
+| Modèle | `VESTI_MODEL` (défaut `claude-opus-5-5`) ; fallback automatique côté serveur si le modèle refuse | Prêt |
+| Météo réelle | Aucune clé (Open-Meteo). Nécessite la géolocalisation, donc l'app servie sur son propre domaine en HTTPS | Prêt hors aperçu |
+| Comptes utilisateurs + photos dans le cloud | Remplacer `LocalRepository` par un repository Supabase (Auth + Postgres + Storage) : `SUPABASE_URL`, `SUPABASE_ANON_KEY` | À faire (v2) |
+| Détourage des photos | v0.1 : détourage local (`services/cutout.ts`) : contour du vêtement fourni par Claude puis affiné sur les couleurs (tout fond) ; sinon fond uni par remplissage, ou segmentation des couleurs (fond chargé, moins précis). Pour un détourage pro sur tous les fonds dans l'app installée : modèle de segmentation (ex. U2-Net via onnxruntime-web) ou service type remove.bg / Photoroom. Le fond blanc n'est jamais appliqué automatiquement : bouton manuel, avec retour à la photo d'origine | Manuel, modèle pro en v2 |
+| Sécurité du serveur | `VESTI_ALLOWED_ORIGIN`, et un jeton utilisateur (le client sait déjà envoyer `Authorization: Bearer`) | À faire avec les comptes |
+
+## Limites connues de la v0.1
+
+- Les données restent sur l'appareil (localStorage). Beaucoup de photos peuvent remplir le stockage : l'app prévient.
+- Dans l'aperçu claude.ai, la caméra s'ouvre via le sélecteur de fichiers (photo ou galerie).
+- Sans Claude, le scanner estime seulement la couleur ; type, matière et style sont à compléter à la main.

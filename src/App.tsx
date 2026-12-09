@@ -1,0 +1,74 @@
+import { useEffect, useMemo, useState } from 'react';
+import { VestiProvider, useVesti } from './store/store';
+import { TabBar, type Tab } from './components/TabBar';
+import { NavContext } from './lib/nav';
+import { Home } from './screens/Home';
+import { Wardrobe } from './screens/Wardrobe';
+import { Scanner } from './screens/Scanner';
+import { Stats } from './screens/Stats';
+import { Profile } from './screens/Profile';
+import { OutfitDetail } from './screens/OutfitDetail';
+import { GarmentEditor } from './screens/GarmentEditor';
+import { Onboarding } from './screens/Onboarding';
+import { cx } from './lib/util';
+import { applyTheme } from './lib/theme';
+import { colorInfo } from './domain/catalog';
+
+const TAB_HASH: Record<Tab, string> = { home: 'accueil', wardrobe: 'dressing', scan: 'scanner', stats: 'statistiques', profile: 'profil' };
+const fromHash = (): Tab => (Object.entries(TAB_HASH).find(([, h]) => `#${h}` === location.hash)?.[0] as Tab) ?? 'home';
+
+function Shell() {
+  const { state, toasts } = useVesti();
+  const [tab, setTab] = useState<Tab>(fromHash);
+  const [outfitId, setOutfitId] = useState<string | null>(null);
+  const [garmentId, setGarmentId] = useState<string | null>(null);
+
+  // Theme follows the favourite colour chosen in Profile (explicit choice first, else the first favourite).
+  const p = state.profile;
+  const themeName = p.themeColor === null ? null : (p.themeColor && p.favoriteColors.includes(p.themeColor) ? p.themeColor : p.favoriteColors[0]);
+  const themeHex = themeName ? colorInfo(themeName)?.hex ?? null : null;
+  useEffect(() => { applyTheme(themeHex); }, [themeHex]);
+
+  useEffect(() => {
+    const on = () => setTab(fromHash());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+
+  const nav = useMemo(() => ({
+    go: (t: Tab) => {
+      setOutfitId(null); setGarmentId(null); setTab(t);
+      try { history.replaceState(null, '', `#${TAB_HASH[t]}`); } catch { /* sandboxed */ }
+      document.querySelector('.screen')?.scrollTo({ top: 0 });
+    },
+    openOutfit: (id: string) => setOutfitId(id),
+    openGarment: (id: string) => setGarmentId(id),
+  }), []);
+
+  return (
+    <NavContext.Provider value={nav}>
+      <div className="stage">
+        <div className="device">
+          <main className="screen" key={tab}>
+            {tab === 'home' && <Home />}
+            {tab === 'wardrobe' && <Wardrobe />}
+            {tab === 'scan' && <Scanner />}
+            {tab === 'stats' && <Stats />}
+            {tab === 'profile' && <Profile />}
+          </main>
+          <TabBar tab={tab} onChange={nav.go} />
+          {outfitId && <OutfitDetail id={outfitId} onClose={() => setOutfitId(null)} />}
+          {garmentId && <GarmentEditor id={garmentId} onClose={() => setGarmentId(null)} />}
+          {!state.onboarded && <Onboarding onDone={(t) => nav.go(t)} />}
+          <div className="toasts" aria-live="polite">
+            {toasts.map((t) => <div key={t.id} className={cx('toast', t.tone === 'error' && 'error')}>{t.text}</div>)}
+          </div>
+        </div>
+      </div>
+    </NavContext.Provider>
+  );
+}
+
+export default function App() {
+  return <VestiProvider><Shell /></VestiProvider>;
+}

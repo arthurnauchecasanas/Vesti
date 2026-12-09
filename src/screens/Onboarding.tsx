@@ -1,0 +1,115 @@
+import { useState } from 'react';
+import { ScanLine, Sparkles, Heart, ChevronLeft, Shirt, ArrowRight } from 'lucide-react';
+import { useVesti } from '../store/store';
+import { GarmentArt } from '../components/GarmentArt';
+import { STYLES } from '../domain/catalog';
+import type { StyleTag } from '../domain/types';
+import type { Tab } from '../components/TabBar';
+import { cx } from '../lib/util';
+
+const COLLAGE = [
+  { s: 'coat', c: '#b88a58', x: '4%', y: 10, w: 44, r: -5, d: 0 },
+  { s: 'knit', c: '#ece3d2', x: '54%', y: 0, w: 40, r: 4, d: 0.08 },
+  { s: 'trousers', c: '#8d8a85', x: '58%', y: 148, w: 36, r: -3, d: 0.16 },
+  { s: 'loafers', c: '#1d1b19', x: '12%', y: 186, w: 34, r: 3, d: 0.24 },
+  { s: 'watch', c: '#ece3d2', x: '42%', y: 120, w: 20, r: 0, d: 0.32 },
+] as const;
+
+export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
+  const { state, dispatch } = useVesti();
+  const [step, setStep] = useState(0);
+  const [name, setName] = useState(state.profile.name);
+  const [styles, setStyles] = useState<StyleTag[]>(state.profile.styles);
+
+  const finish = (withDemo: boolean) => {
+    dispatch({ type: 'finishOnboarding', withDemo, profile: { ...state.profile, name: name.trim(), styles } });
+    onDone(withDemo ? 'home' : 'scan');
+  };
+
+  return (
+    <div className="onb" role="dialog" aria-label="Bienvenue sur VESTI">
+      <div className="screen" key={step}>
+        <header className="topbar">
+          {step > 0 ? <button className="back" onClick={() => setStep(step - 1)}><ChevronLeft size={22} /> Retour</button> : <span className="logo">VESTI</span>}
+          <div className="onb-dots" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} className={cx(i === step && 'on')} />)}</div>
+        </header>
+
+        {step === 0 && (
+          <div className="onb-hero">
+            <div className="onb-collage" aria-hidden="true">
+              {COLLAGE.map((p, i) => (
+                <div key={i} className="pc" style={{ left: p.x, top: p.y, width: `${p.w}%`, aspectRatio: '1', transform: `rotate(${p.r}deg)`, animationDelay: `${p.d}s`, background: i % 2 ? 'var(--card)' : 'var(--linen)' }}>
+                  <div style={{ width: '86%', height: '86%' }}><GarmentArt subtype={p.s} color={p.c} /></div>
+                </div>
+              ))}
+            </div>
+            <h1 className="h1" style={{ fontSize: 44 }}>Ton dressing,<br /><span className="serif-i">ton styliste</span> personnel.</h1>
+            <p className="lead">Scanne les vêtements que tu possèdes déjà. Chaque matin, VESTI compose ta tenue avec tes propres pièces.</p>
+            <div className="onb-foot">
+              <button className="btn btn-primary btn-block" onClick={() => setStep(1)}>Commencer <ArrowRight size={18} /></button>
+              <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>Ton dressing, ton style, des possibilités infinies.</p>
+            </div>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="onb-hero">
+            <h1 className="h1">Comment ça marche</h1>
+            <div style={{ display: 'grid', gap: 12, margin: '24px 0 0' }}>
+              {[
+                [ScanLine, 'Scanne tes vêtements', 'Une photo suffit : type, couleur, matière et style sont reconnus.'],
+                [Sparkles, 'Reçois ton look du jour', 'Des tenues composées uniquement avec ce que tu possèdes, selon la météo.'],
+                [Heart, 'Affine tes goûts', 'Aime, sauvegarde, remplace une pièce : VESTI apprend de toi.'],
+              ].map(([Icon, t, d], i) => {
+                const I = Icon as typeof ScanLine;
+                return (
+                  <div key={i} className="choice" style={{ animation: `rise .5s ${i * 0.08}s var(--ease) both` }}>
+                    <span className="ic"><I size={20} /></span><span><b>{t as string}</b><span>{d as string}</span></span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="onb-foot"><button className="btn btn-primary btn-block" onClick={() => setStep(2)}>Continuer</button></div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div>
+            <h1 className="h1">Faisons connaissance</h1>
+            <label className="field" style={{ marginTop: 20 }}><span>Ton prénom</span>
+              <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex. Arthur" maxLength={30} autoComplete="given-name" />
+            </label>
+            <p className="h3" style={{ margin: '8px 0 4px' }}>Tes styles préférés</p>
+            <p className="muted small" style={{ margin: '0 0 12px' }}>Choisis-en au moins un. Tu pourras changer plus tard.</p>
+            <div className="style-grid">
+              {STYLES.map((s) => (
+                <button key={s.id} className={cx('style-card', styles.includes(s.id) && 'on')} aria-pressed={styles.includes(s.id)}
+                  onClick={() => setStyles(styles.includes(s.id) ? styles.filter((x) => x !== s.id) : [...styles, s.id])}>
+                  <b>{s.label}</b><span>{s.hint}</span>
+                </button>
+              ))}
+            </div>
+            <div className="onb-foot"><button className="btn btn-primary btn-block" disabled={!styles.length} onClick={() => setStep(3)}>Continuer</button></div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="onb-hero">
+            <h1 className="h1">Créons ton dressing{name.trim() ? `, ${name.trim()}` : ''}.</h1>
+            <p className="lead">Avec un haut, un bas et une paire de chaussures, ton premier look est prêt. Huit pièces donnent déjà de belles variations.</p>
+            <div style={{ display: 'grid', gap: 10, marginTop: 24 }}>
+              <button className="choice" onClick={() => finish(false)}>
+                <span className="ic" style={{ background: 'var(--btn-grad)', color: '#fff' }}><ScanLine size={20} /></span>
+                <span><b>Scanner mes vêtements</b><span>Photo ou galerie, plusieurs pièces à la suite</span></span>
+              </button>
+              <button className="choice" onClick={() => finish(true)}>
+                <span className="ic"><Shirt size={20} /></span>
+                <span><b>Explorer avec un dressing de démo</b><span>30 pièces pour tester VESTI tout de suite</span></span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
