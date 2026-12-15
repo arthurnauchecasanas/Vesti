@@ -5,3 +5,4 @@ dist-test
 .env
 .env.*
 *.log
+*.tsbuildinfo
