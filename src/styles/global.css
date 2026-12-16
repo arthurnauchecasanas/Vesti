@@ -34,6 +34,8 @@
   --logo: 'Bodoni Moda', 'Didot', serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
+  /* Place réservée sous la barre d'onglets pour le badge « Powered by Netlify » (bas à droite). */
+  --badge-b: 64px;
 }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; }
@@ -59,7 +61,7 @@ img { display: block; max-width: 100%; }
     box-shadow: 0 0 0 10px #191715, 0 0 0 11px #3a3430, 0 40px 90px -20px rgba(40, 28, 16, .45); }
 }
 .screen { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scroll-behavior: smooth;
-  padding: calc(14px + var(--safe-t)) 20px calc(112px + var(--safe-b)); scrollbar-width: none; }
+  padding: calc(14px + var(--safe-t)) 20px calc(112px + var(--badge-b) + var(--safe-b)); scrollbar-width: none; }
 .screen::-webkit-scrollbar { display: none; }
 .screen > * { animation: rise .5s var(--ease) both; }
 .screen > *:nth-child(2) { animation-delay: .04s } .screen > *:nth-child(3) { animation-delay: .08s }
@@ -307,7 +309,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .config code { font-size: 12.5px; background: rgba(255,255,255,.7); padding: 1px 5px; border-radius: 6px; overflow-wrap: anywhere; }
 
 /* ---------- Tab bar ---------- */
-.tabbar { position: absolute; left: 12px; right: 12px; bottom: calc(12px + var(--safe-b)); z-index: 20; height: 70px; border-radius: 26px;
+.tabbar { position: absolute; left: 12px; right: 12px; bottom: calc(12px + var(--badge-b) + var(--safe-b)); z-index: 20; height: 70px; border-radius: 26px;
   background: color-mix(in srgb, var(--paper) 86%, transparent); backdrop-filter: saturate(1.4) blur(18px); -webkit-backdrop-filter: saturate(1.4) blur(18px);
   box-shadow: 0 0 0 1px var(--line), 0 16px 40px -16px rgba(60, 42, 25, .35);
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 0 6px; }
@@ -371,7 +373,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 /* Multi-select */
 .gcard.sel .ph { box-shadow: inset 0 0 0 2.5px var(--ink); }
 .sel-mark { position: absolute; right: 10px; bottom: 10px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.85); color: var(--muted); }
-.selbar { position: absolute; left: 12px; right: 12px; bottom: calc(92px + var(--safe-b)); z-index: 25; background: var(--paper); border-radius: 24px; padding: 14px;
+.selbar { position: absolute; left: 12px; right: 12px; bottom: calc(92px + var(--badge-b) + var(--safe-b)); z-index: 25; background: var(--paper); border-radius: 24px; padding: 14px;
   box-shadow: 0 0 0 1px var(--line), var(--shadow-lg); animation: rise .3s var(--ease) both; display: grid; gap: 12px; }
 .selbar-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; font-size: 14px; }
 .sel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 10px 10px 16px; margin-bottom: 12px;
