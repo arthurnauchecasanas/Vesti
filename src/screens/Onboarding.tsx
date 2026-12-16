@@ -13,12 +13,18 @@ import { useTilt } from '../lib/tilt';
 // Collage de l'accueil : les vraies photos, détourées (fond retiré), posées en vrac comme une tenue qu'on prépare.
 // x / y = position, w = largeur en % du collage, r = rotation, z = profondeur de parallaxe (px max quand on incline le téléphone).
 // L'ordre du tableau est l'ordre d'empilement : le dernier est au premier plan.
-type CollagePiece = { img: string; thumb: string; alt: string; x: string; y: number; w: number; ar: number; r: number; d: number; z: number };
+type CollagePiece = { img: string; alt: string; x: string; y: number; w: number; ar: number; r: number; d: number; z: number };
 const COLLAGE: CollagePiece[] = [
-  { img: '/onboarding/jean-large-delave-detoure.webp', thumb: '/onboarding/jean-large-delave.webp', alt: 'Jean large délavé', x: '63%', y: 0, w: 31, ar: 246 / 440, r: 7, d: 0.06, z: 11 },
-  { img: '/onboarding/pull-maille-moutarde-detoure.webp', thumb: '/onboarding/pull-maille-moutarde.webp', alt: 'Pull moutarde en grosse maille', x: '47%', y: 118, w: 37, ar: 392 / 440, r: 9, d: 0.12, z: 7 },
-  { img: '/onboarding/pull-torsade-bleu-detoure.webp', thumb: '/onboarding/pull-torsade-bleu.webp', alt: 'Pull bleu en maille torsadée', x: '4%', y: 12, w: 46, ar: 379 / 440, r: -8, d: 0, z: 16 },
-  { img: '/onboarding/sneaker-blanche-noire-detoure.webp', thumb: '/onboarding/sneaker-blanche-noire.webp', alt: 'Sneaker blanche et noire à motif dessiné', x: '7%', y: 226, w: 52, ar: 440 / 219, r: -8, d: 0.2, z: 24 },
+  { img: '/onboarding/jean-large-delave-detoure.webp', alt: 'Jean large délavé', x: '63%', y: 0, w: 31, ar: 246 / 440, r: 7, d: 0.06, z: 11 },
+  { img: '/onboarding/sweat-capuche-gris-detoure.webp', alt: 'Sweat à capuche gris clair, vu de dos', x: '45%', y: 112, w: 40, ar: 417 / 440, r: 8, d: 0.12, z: 7 },
+  { img: '/onboarding/maillot-cerisier-detoure.webp', alt: 'Maillot blanc à motif fleurs de cerisier', x: '3%', y: 14, w: 48, ar: 440 / 428, r: -7, d: 0, z: 16 },
+  { img: '/onboarding/sneaker-blanche-noire-detoure.webp', alt: 'Sneaker blanche et noire à motif dessiné', x: '7%', y: 226, w: 52, ar: 440 / 219, r: -8, d: 0.2, z: 24 },
+];
+// Page 2 : exemple de tenue du jour, avec les photos d'origine sur fond blanc.
+const WHY_DEMO = [
+  { img: '/onboarding/pull-torsade-bleu.webp', alt: 'Pull bleu en maille torsadée' },
+  { img: '/onboarding/jean-large-delave.webp', alt: 'Jean large délavé' },
+  { img: '/onboarding/sneaker-blanche-noire.webp', alt: 'Sneaker blanche et noire à motif dessiné' },
 ];
 
 export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
@@ -81,8 +87,8 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
                 <b>Ta tenue du jour</b>
               </div>
               <div className="why-demo-row">
-                {[COLLAGE[2], COLLAGE[0], COLLAGE[3]].map((p, i) => (
-                  <div key={i} className="why-thumb"><img src={p.thumb} alt={p.alt} decoding="async" /></div>
+                {WHY_DEMO.map((p, i) => (
+                  <div key={i} className="why-thumb"><img src={p.img} alt={p.alt} decoding="async" /></div>
                 ))}
               </div>
             </div>
