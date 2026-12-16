@@ -5,6 +5,7 @@ import { AccountSheet, type AccountMode } from '../components/AccountSheet';
 import { useVesti } from '../store/store';
 import { Chip, Logo, Segmented, Switch } from '../components/ui';
 import { COLORS, FITS, STYLES } from '../domain/catalog';
+import { StyleIcon } from '../components/StyleIcon';
 import { describeTaste } from '../services/stylist/taste';
 import type { StyleTag } from '../domain/types';
 import { Check } from 'lucide-react';
@@ -51,9 +52,9 @@ export function Profile() {
 
       <section className="section">
         <div className="section-head"><h2 className="h2">Mon style</h2></div>
-        <div className="chips wrap">{STYLES.map((s) => <Chip key={s.id} on={p.styles.includes(s.id)} onClick={() => toggle('styles', s.id)}>{s.label}</Chip>)}</div>
+        <div className="chips wrap">{STYLES.map((s) => <Chip key={s.id} on={p.styles.includes(s.id)} onClick={() => toggle('styles', s.id)}><StyleIcon style={s.id} />{s.label}</Chip>)}</div>
         <h3 className="h3" style={{ margin: '20px 0 10px' }}>Styles que je n’aime pas</h3>
-        <div className="chips wrap">{STYLES.map((s) => <Chip key={s.id} neg on={p.dislikedStyles.includes(s.id)} onClick={() => toggle('dislikedStyles', s.id)}>{s.label}</Chip>)}</div>
+        <div className="chips wrap">{STYLES.map((s) => <Chip key={s.id} neg on={p.dislikedStyles.includes(s.id)} onClick={() => toggle('dislikedStyles', s.id)}><StyleIcon style={s.id} />{s.label}</Chip>)}</div>
       </section>
 
       <section className="section">

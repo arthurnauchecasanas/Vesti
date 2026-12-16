@@ -373,6 +373,9 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .style-card.on { background: var(--ink); color: #faf7f2; box-shadow: none; }
 .style-card.on span { color: color-mix(in srgb, #fff 72%, var(--ink)); }
 .style-card:active { transform: scale(.97); }
+.style-card .style-ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; margin-bottom: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); transition: background .2s, color .2s; }
+.style-card.on .style-ic { background: color-mix(in srgb, #fff 16%, transparent); color: inherit; }
 .choice { width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; padding: 16px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow); }
 .choice .ic { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: var(--cream); flex: none; }
 .choice b { display: block; }
@@ -591,6 +594,8 @@ body { background: var(--bg); }
 .style-card { background: var(--bg); box-shadow: var(--raise-sm); }
 .style-card.on { background: var(--bg); color: var(--accent); box-shadow: var(--inset); }
 .style-card.on span { color: var(--muted); }
+.style-card .style-ic { background: var(--bg); box-shadow: var(--raise-xs); color: var(--ink-2); }
+.style-card.on .style-ic { box-shadow: var(--inset-sm); color: var(--accent); }
 .style-card:active { transform: none; box-shadow: var(--inset-sm); }
 
 /* Laundry & multi-select */

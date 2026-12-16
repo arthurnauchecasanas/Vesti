@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties } from 'react';
 import { ScanLine, Sparkles, Heart, ChevronLeft, Shirt, ArrowRight, Sun, BarChart3 } from 'lucide-react';
 import { useVesti } from '../store/store';
 import { STYLES } from '../domain/catalog';
+import { StyleIcon } from '../components/StyleIcon';
 import type { StyleTag } from '../domain/types';
 import type { Tab } from '../components/TabBar';
 import { cx } from '../lib/util';
@@ -124,7 +125,7 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
               {STYLES.map((s) => (
                 <button key={s.id} className={cx('style-card', styles.includes(s.id) && 'on')} aria-pressed={styles.includes(s.id)}
                   onClick={() => setStyles(styles.includes(s.id) ? styles.filter((x) => x !== s.id) : [...styles, s.id])}>
-                  <b>{s.label}</b><span>{s.hint}</span>
+                  <i className="style-ic"><StyleIcon style={s.id} size={18} /></i><b>{s.label}</b><span>{s.hint}</span>
                 </button>
               ))}
             </div>
