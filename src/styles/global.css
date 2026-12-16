@@ -35,7 +35,7 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
   /* Place réservée sous la barre d'onglets pour le badge « Powered by Netlify » (bas à droite). */
-  --badge-b: 64px;
+  --badge-b: 48px;
 }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; }
