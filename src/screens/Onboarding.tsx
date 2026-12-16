@@ -1,23 +1,21 @@
 import { useState } from 'react';
 import { ScanLine, Sparkles, Heart, ChevronLeft, Shirt, ArrowRight } from 'lucide-react';
 import { useVesti } from '../store/store';
-import { GarmentArt } from '../components/GarmentArt';
 import { STYLES } from '../domain/catalog';
-import type { StyleTag, Subtype } from '../domain/types';
+import type { StyleTag } from '../domain/types';
 import type { Tab } from '../components/TabBar';
 import { cx } from '../lib/util';
 import { Logo } from '../components/ui';
 import { useAuth } from '../store/auth';
 import { AccountSheet } from '../components/AccountSheet';
 
-// Collage de l'accueil : vraies photos produit + pièces illustrées dans les mêmes tons (bleu, denim, neutres).
-type CollagePiece = { x: string; y: number; w: number; ar: number; r: number; d: number } & ({ img: string; alt: string } | { s: Subtype; c: string });
+// Collage de l'accueil : uniquement de vraies photos produit, détourées sur fond blanc.
+type CollagePiece = { img: string; alt: string; x: string; y: number; w: number; ar: number; r: number; d: number };
 const COLLAGE: CollagePiece[] = [
-  { img: '/onboarding/pull-torsade-bleu.webp', alt: 'Pull bleu en maille torsadée', x: '3%', y: 8, w: 48, ar: 0.95, r: -4, d: 0 },
-  { img: '/onboarding/jean-large-delave.webp', alt: 'Jean large délavé', x: '57%', y: 0, w: 38, ar: 0.62, r: 3, d: 0.08 },
-  { s: 'jacket', c: '#5d7ea6', x: '41%', y: 150, w: 22, ar: 1, r: 6, d: 0.16 },
-  { s: 'shirt', c: '#f4f1ea', x: '9%', y: 206, w: 27, ar: 1, r: 4, d: 0.24 },
-  { s: 'beanie', c: '#33506f', x: '66%', y: 238, w: 22, ar: 1, r: -5, d: 0.32 },
+  { img: '/onboarding/pull-torsade-bleu.webp', alt: 'Pull bleu en maille torsadée', x: '3%', y: 6, w: 46, ar: 0.95, r: -4, d: 0 },
+  { img: '/onboarding/jean-large-delave.webp', alt: 'Jean large délavé', x: '58%', y: 0, w: 36, ar: 0.62, r: 3, d: 0.08 },
+  { img: '/onboarding/pull-maille-moutarde.webp', alt: 'Pull moutarde en grosse maille', x: '5%', y: 170, w: 36, ar: 0.95, r: 4, d: 0.16 },
+  { img: '/onboarding/sneaker-blanche-noire.webp', alt: 'Sneaker blanche et noire à motif dessiné', x: '40%', y: 206, w: 56, ar: 1.8, r: -3, d: 0.24 },
 ];
 
 export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
@@ -45,10 +43,8 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
           <div className="onb-hero">
             <div className="onb-collage" aria-hidden="true">
               {COLLAGE.map((p, i) => (
-                <div key={i} className={cx('pc', 'img' in p && 'pc-photo')} style={{ left: p.x, top: p.y, width: `${p.w}%`, aspectRatio: String(p.ar), transform: `rotate(${p.r}deg)`, animationDelay: `${p.d}s` }}>
-                  {'img' in p
-                    ? <img src={p.img} alt={p.alt} decoding="async" />
-                    : <div style={{ width: '82%', height: '82%' }}><GarmentArt subtype={p.s} color={p.c} /></div>}
+                <div key={i} className="pc pc-photo" style={{ left: p.x, top: p.y, width: `${p.w}%`, aspectRatio: String(p.ar), transform: `rotate(${p.r}deg)`, animationDelay: `${p.d}s` }}>
+                  <img src={p.img} alt={p.alt} decoding="async" />
                 </div>
               ))}
             </div>
