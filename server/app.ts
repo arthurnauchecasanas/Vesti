@@ -49,7 +49,7 @@ function fail(e: unknown) {
 }
 
 app.post('/api/ai/recognize', async (c) => {
-  const { mediaType, data } = await c.req.json<{ mediaType: string; data: string }>();
+  const { mediaType, data } = await c.req.json<{ mediaType: string; data: string }>().catch(() => ({ mediaType: '', data: '' }));
   if (!data || !/^image\/(jpeg|png|webp|gif)$/.test(mediaType)) return c.json({ error: 'invalid_image' }, 400);
   try {
     const json = await askJson([
@@ -64,7 +64,7 @@ app.post('/api/ai/recognize', async (c) => {
 });
 
 app.post('/api/ai/outfits', async (c) => {
-  const req = await c.req.json<OutfitRequest>();
+  const req = await c.req.json<OutfitRequest>().catch(() => ({}) as OutfitRequest);
   if (!Array.isArray(req.wardrobe) || !req.wardrobe.length) return c.json({ error: 'empty_wardrobe' }, 400);
   try {
     const json = await askJson([{ type: 'text', text: buildOutfitPrompt({ ...req, count: Math.min(Math.max(req.count || 1, 1), 6) }) }],
