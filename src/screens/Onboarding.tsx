@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { ScanLine, Sparkles, Heart, ChevronLeft, Shirt, ArrowRight } from 'lucide-react';
 import { useVesti } from '../store/store';
 import { STYLES } from '../domain/catalog';
@@ -8,14 +8,16 @@ import { cx } from '../lib/util';
 import { Logo } from '../components/ui';
 import { useAuth } from '../store/auth';
 import { AccountSheet } from '../components/AccountSheet';
+import { useTilt } from '../lib/tilt';
 
 // Collage de l'accueil : uniquement de vraies photos produit, détourées sur fond blanc.
-type CollagePiece = { img: string; alt: string; x: string; y: number; w: number; ar: number; r: number; d: number };
+// z = profondeur de parallaxe (px de déplacement max quand on incline le téléphone).
+type CollagePiece = { img: string; alt: string; x: string; y: number; w: number; ar: number; r: number; d: number; z: number };
 const COLLAGE: CollagePiece[] = [
-  { img: '/onboarding/pull-torsade-bleu.webp', alt: 'Pull bleu en maille torsadée', x: '3%', y: 6, w: 46, ar: 0.95, r: -4, d: 0 },
-  { img: '/onboarding/jean-large-delave.webp', alt: 'Jean large délavé', x: '58%', y: 0, w: 36, ar: 0.62, r: 3, d: 0.08 },
-  { img: '/onboarding/pull-maille-moutarde.webp', alt: 'Pull moutarde en grosse maille', x: '5%', y: 170, w: 36, ar: 0.95, r: 4, d: 0.16 },
-  { img: '/onboarding/sneaker-blanche-noire.webp', alt: 'Sneaker blanche et noire à motif dessiné', x: '40%', y: 206, w: 56, ar: 1.8, r: -3, d: 0.24 },
+  { img: '/onboarding/pull-torsade-bleu.webp', alt: 'Pull bleu en maille torsadée', x: '3%', y: 6, w: 46, ar: 0.95, r: -4, d: 0, z: 12 },
+  { img: '/onboarding/jean-large-delave.webp', alt: 'Jean large délavé', x: '58%', y: 0, w: 36, ar: 0.62, r: 3, d: 0.08, z: 8 },
+  { img: '/onboarding/pull-maille-moutarde.webp', alt: 'Pull moutarde en grosse maille', x: '5%', y: 170, w: 36, ar: 0.95, r: 4, d: 0.16, z: 16 },
+  { img: '/onboarding/sneaker-blanche-noire.webp', alt: 'Sneaker blanche et noire à motif dessiné', x: '40%', y: 200, w: 56, ar: 1.8, r: -3, d: 0.24, z: 20 },
 ];
 
 export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
@@ -25,6 +27,8 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
   const [styles, setStyles] = useState<StyleTag[]>(state.profile.styles);
   const { available: accounts } = useAuth();
   const [loginOpen, setLoginOpen] = useState(false);
+  const collageRef = useRef<HTMLDivElement>(null);
+  useTilt(collageRef);
 
   const finish = (withDemo: boolean) => {
     dispatch({ type: 'finishOnboarding', withDemo, profile: { ...state.profile, name: name.trim(), styles } });
@@ -41,9 +45,9 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
 
         {step === 0 && (
           <div className="onb-hero">
-            <div className="onb-collage" aria-hidden="true">
+            <div className="onb-collage" aria-hidden="true" ref={collageRef}>
               {COLLAGE.map((p, i) => (
-                <div key={i} className="pc pc-photo" style={{ left: p.x, top: p.y, width: `${p.w}%`, aspectRatio: String(p.ar), transform: `rotate(${p.r}deg)`, animationDelay: `${p.d}s` }}>
+                <div key={i} className="pc pc-photo" style={{ left: p.x, top: p.y, width: `${p.w}%`, aspectRatio: String(p.ar), rotate: `${p.r}deg`, animationDelay: `${p.d}s`, '--z': p.z } as CSSProperties}>
                   <img src={p.img} alt={p.alt} decoding="async" />
                 </div>
               ))}
