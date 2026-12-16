@@ -10,6 +10,13 @@ import { describeTaste } from '../services/stylist/taste';
 import type { StyleTag } from '../domain/types';
 import { Check } from 'lucide-react';
 import { setAppearance, useAppearance } from '../lib/theme';
+import { themeChoice } from '../services/streak/theme';
+import { STREAK_THEMES, unlockedThemes } from '../services/streak/streak';
+import { streakOf } from '../store/store';
+import { Flame } from '../components/Flame';
+import { StreakSheet } from '../components/StreakSheet';
+import { flameState } from '../services/streak/streak';
+import { todayKey } from '../lib/util';
 
 export function Profile() {
   const { state, dispatch, ai, aiReady, toast, storageWarning, sync, flush } = useVesti();
@@ -32,7 +39,9 @@ export function Profile() {
   const syncLabel = sync === 'saving' ? 'Sauvegarde en cours…' : sync === 'saved' ? 'Dressing sauvegardé sur ton compte' : 'Modifications en attente d’envoi (hors connexion ?)';
   const { appearance } = useAppearance();
   const set = (patch: Partial<typeof p>) => dispatch({ type: 'profile', profile: patch });
-  const themeName = p.themeColor === null ? null : (p.themeColor && p.favoriteColors.includes(p.themeColor) ? p.themeColor : p.favoriteColors[0] ?? null);
+  const themeName = themeChoice(state).name;
+  const streak = streakOf(state);
+  const [streakOpen, setStreakOpen] = useState(false);
   const toggle = (key: 'styles' | 'dislikedStyles', s: StyleTag) => {
     const other = key === 'styles' ? 'dislikedStyles' : 'styles';
     set({ [key]: p[key].includes(s) ? p[key].filter((x) => x !== s) : [...p[key], s], [other]: p[other].filter((x) => x !== s) });
@@ -48,6 +57,16 @@ export function Profile() {
         <label className="field" style={{ margin: 0, flex: 1 }}><span>Prénom</span>
           <input className="input" value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ton prénom" maxLength={30} />
         </label>
+      </section>
+
+      <section className="section">
+        <div className="list">
+          <button className="list-row" onClick={() => setStreakOpen(true)}>
+            <Flame size={22} state={flameState(streak, todayKey())} style={streak.flame} />
+            <span className="grow"><b>Ma série et mes récompenses</b><br /><span className="muted small">{streak.current} jour{streak.current > 1 ? 's' : ''} · record {streak.best} · {streak.reached.length} badge{streak.reached.length > 1 ? 's' : ''}</span></span>
+          </button>
+        </div>
+        {streakOpen && <StreakSheet onClose={() => setStreakOpen(false)} />}
       </section>
 
       <section className="section">
@@ -74,6 +93,8 @@ export function Profile() {
           <Chip on={themeName === null} onClick={() => set({ themeColor: null })}><span className="swatch" style={{ background: '#c9cbd2' }} />Original</Chip>
           {p.favoriteColors.map((name) => { const c = COLORS.find((x) => x.name === name); return c && (
             <Chip key={name} on={themeName === name} onClick={() => set({ themeColor: name })}><span className="swatch" style={{ background: c.hex }} />{name}</Chip>); })}
+          {unlockedThemes(streak).map((name) => (
+            <Chip key={name} on={themeName === name} onClick={() => set({ themeColor: name })}><span className="swatch" style={{ background: STREAK_THEMES[name] }} />{name} 🔥</Chip>))}
         </div>
         {!p.favoriteColors.length && <p className="muted small" style={{ margin: '10px 0 0' }}>Choisis une couleur préférée ci-dessus pour teinter l’app.</p>}
         <div className="field" style={{ marginTop: 18 }}><span>Apparence</span>

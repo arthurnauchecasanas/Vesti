@@ -8,6 +8,7 @@ import { emptyTaste, learn, outfitIds, describeTaste } from '../services/stylist
 import { generateLocal, canGenerate, type StyleContext } from '../services/stylist/engine';
 import { resolveAI, AIError, type StylistAI } from '../services/ai';
 import { uid, todayKey, isToday } from '../lib/util';
+import { checkIn, emptyStreak, normalizeStreak, reconcile, MILESTONES, type FlameStyle, type Streak } from '../services/streak/streak';
 
 const initial = (): AppState => ({
   version: 1,
@@ -19,7 +20,11 @@ const initial = (): AppState => ({
   taste: emptyTaste(),
   weather: demoWeather,
   engine: 'auto',
+  streak: emptyStreak(),
 });
+
+/** Older saved data has no streak (or a partial one): fill it in without touching the rest. */
+const migrate = (s: AppState): AppState => ({ ...s, streak: normalizeStreak(s.streak) });
 
 type Action =
   | { type: 'finishOnboarding'; profile: Profile; withDemo: boolean }
@@ -36,6 +41,10 @@ type Action =
   | { type: 'wear'; id: string }
   | { type: 'weather'; weather: Weather }
   | { type: 'engine'; engine: AppState['engine'] }
+  | { type: 'streakSync' }
+  | { type: 'checkIn' }
+  | { type: 'streakSeen' }
+  | { type: 'flame'; flame: FlameStyle }
   | { type: 'reset' }
   | { type: 'replace'; state: AppState };
 
@@ -97,11 +106,30 @@ function reducer(s: AppState, a: Action): AppState {
       return { ...s, weather: a.weather };
     case 'engine':
       return { ...s, engine: a.engine };
+    case 'streakSync':
+      return withStreak(s, reconcile(streakOf(s), todayKey()));
+    case 'checkIn':
+      return withStreak(s, checkIn(streakOf(s), todayKey()));
+    case 'streakSeen':
+      return streakOf(s).notice ? { ...s, streak: { ...streakOf(s), notice: undefined } } : s;
+    case 'flame':
+      return { ...s, streak: { ...streakOf(s), flame: a.flame } };
     case 'reset':
       return initial();
     case 'replace':
-      return a.state;
+      return migrate(a.state);
   }
+}
+
+export const streakOf = (s: AppState): Streak => s.streak ?? emptyStreak();
+const withStreak = (s: AppState, next: Streak) => (next === s.streak ? s : { ...s, streak: next });
+
+/** Light actions that make today count for the series (opening the look of the day dispatches 'checkIn'). */
+const COUNTS = new Set<Action['type']>(['addGarment', 'updateGarment', 'updateItems', 'feedback', 'toggleSave', 'wear', 'setDirty']);
+function root(s: AppState, a: Action): AppState {
+  const next = reducer(s, a);
+  if (next === s || !COUNTS.has(a.type) || !next.onboarded) return next;
+  return withStreak(next, checkIn(streakOf(next), todayKey()));
 }
 
 function mergeDemo(w: Garment[]) {
@@ -135,7 +163,7 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
   const userId = account?.user.id;
   const token = account?.token;
   const [repo] = useState(() => new LocalRepository(userId ? accountKey(userId) : undefined));
-  const [state, dispatch] = useReducer(reducer, undefined, () => repo.load() ?? initial());
+  const [state, dispatch] = useReducer(root, undefined, () => { const saved = repo.load(); return saved ? migrate(saved) : initial(); });
   const [ai, setAi] = useState<StylistAI | null>(null);
   const [aiReady, setAiReady] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -214,6 +242,14 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
     return () => { alive = false; window.removeEventListener('online', online); clearTimeout(pushTimer.current); };
   }, [userId, token, schedulePush]);
 
+  // Series: apply missed days when the app opens or comes back to the foreground (the day may have changed).
+  useEffect(() => {
+    dispatch({ type: 'streakSync' });
+    const on = () => { if (document.visibilityState === 'visible') dispatch({ type: 'streakSync' }); };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
+
   const flush = useCallback(async () => { clearTimeout(pushTimer.current); return runPush(); }, [runPush]);
 
   useEffect(() => {
@@ -227,6 +263,18 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
     setToasts((t) => [...t, { id, text, tone }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3600);
   }, []);
+
+  // A day that just counted gets a short toast, wherever the user is (the home flame animates on its own).
+  const lastNotice = useRef(streakOf(state).notice?.id);
+  useEffect(() => {
+    const n = streakOf(state).notice;
+    if (!n || n.id === lastNotice.current || n.day !== todayKey()) return;
+    lastNotice.current = n.id;
+    const e = n.event;
+    if (e.kind === 'up') toast(e.count === 1 ? '🔥 Flamme allumée ! Reviens demain pour la faire grandir.' : `🔥 ${e.count} jours d’affilée !`);
+    else if (e.kind === 'freeze-earned') toast(`🔥 ${e.count} jours ! Tu gagnes un gel de série ❄️`);
+    else if (e.kind === 'milestone') toast(`🏅 ${e.days} jours : badge « ${MILESTONES.find((m) => m.days === e.days)?.badge} » débloqué !`);
+  }, [state, toast]);
 
   const styleContext = useCallback((): StyleContext => {
     const s = stateRef.current;

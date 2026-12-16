@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { VestiProvider, useVesti } from './store/store';
 import { AuthProvider, useAuth } from './store/auth';
 import { TabBar, type Tab } from './components/TabBar';
-import { NavContext } from './lib/nav';
+import { NavContext, OverlayContext } from './lib/nav';
 import { Home } from './screens/Home';
 import { Wardrobe } from './screens/Wardrobe';
 import { Scanner } from './screens/Scanner';
@@ -13,7 +13,7 @@ import { GarmentEditor } from './screens/GarmentEditor';
 import { Onboarding } from './screens/Onboarding';
 import { cx } from './lib/util';
 import { applyTheme, useAppearance } from './lib/theme';
-import { colorInfo } from './domain/catalog';
+import { themeChoice } from './services/streak/theme';
 
 const TAB_HASH: Record<Tab, string> = { home: 'accueil', wardrobe: 'dressing', scan: 'scanner', stats: 'statistiques', profile: 'profil' };
 const fromHash = (): Tab => (Object.entries(TAB_HASH).find(([, h]) => `#${h}` === location.hash)?.[0] as Tab) ?? 'home';
@@ -25,9 +25,7 @@ function Shell() {
   const [garmentId, setGarmentId] = useState<string | null>(null);
 
   // Theme follows the favourite colour chosen in Profile (explicit choice first, else the first favourite).
-  const p = state.profile;
-  const themeName = p.themeColor === null ? null : (p.themeColor && p.favoriteColors.includes(p.themeColor) ? p.themeColor : p.favoriteColors[0]);
-  const themeHex = themeName ? colorInfo(themeName)?.hex ?? null : null;
+  const themeHex = themeChoice(state).hex;
   const { dark } = useAppearance();
   useEffect(() => { applyTheme(themeHex, dark); }, [themeHex, dark]);
 
@@ -51,6 +49,7 @@ function Shell() {
     <NavContext.Provider value={nav}>
       <div className="stage">
         <div className="device">
+          <OverlayContext.Provider value={!!outfitId || !!garmentId}>
           <main className="screen" key={tab}>
             {tab === 'home' && <Home />}
             {tab === 'wardrobe' && <Wardrobe />}
@@ -58,6 +57,7 @@ function Shell() {
             {tab === 'stats' && <Stats />}
             {tab === 'profile' && <Profile />}
           </main>
+          </OverlayContext.Provider>
           <TabBar tab={tab} onChange={nav.go} />
           {outfitId && <OutfitDetail id={outfitId} onClose={() => setOutfitId(null)} />}
           {garmentId && <GarmentEditor id={garmentId} onClose={() => setGarmentId(null)} />}

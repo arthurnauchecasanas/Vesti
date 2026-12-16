@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, Heart, ThumbsUp, ThumbsDown, Repeat, Check, Shirt, WashingMachine } from 'lucide-react';
 import { useVesti } from '../store/store';
 import { OutfitBoard } from '../components/OutfitBoard';
@@ -14,6 +14,8 @@ export function OutfitDetail({ id, onClose }: { id: string; onClose: () => void 
   const { state, dispatch, styleContext, toast } = useVesti();
   const o = state.outfits.find((x) => x.id === id);
   const [replace, setReplace] = useState<{ slot: Slot; current?: string } | null>(null);
+  // Looking at an outfit is enough to make today count for the series.
+  useEffect(() => { dispatch({ type: 'checkIn' }); }, [dispatch]);
 
   const pieces = useMemo(() => {
     if (!o) return [];

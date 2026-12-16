@@ -10,6 +10,8 @@ import { readiness, canGenerate } from '../services/stylist/engine';
 import { frenchDate, greeting, todayKey, cx } from '../lib/util';
 import { WEATHER_LABEL } from '../domain/catalog';
 import type { Outfit } from '../domain/types';
+import { StreakCard } from '../components/StreakCard';
+import { StreakSheet } from '../components/StreakSheet';
 
 export function SourceBadge({ o }: { o: Outfit }) {
   return o.source === 'claude'
@@ -32,6 +34,7 @@ export function Home() {
   const nav = useNav();
   const [weatherOpen, setWeatherOpen] = useState(false);
   const [moreBusy, setMoreBusy] = useState(false);
+  const [streakOpen, setStreakOpen] = useState(false);
   const ready = readiness(state.wardrobe);
   const dirtyIds = new Set(state.wardrobe.filter((g) => g.dirty).map((g) => g.id));
   const hasDirty = (o: Outfit) => outfitIds(o).some((id) => dirtyIds.has(id));
@@ -52,7 +55,7 @@ export function Home() {
   const saved = state.outfits.filter((o) => o.saved);
   const name = state.profile.name.trim();
 
-  const more = async () => { setMoreBusy(true); await generate({ count: 3 }); setMoreBusy(false); };
+  const more = async () => { dispatch({ type: 'checkIn' }); setMoreBusy(true); await generate({ count: 3 }); setMoreBusy(false); };
 
   return (
     <>
@@ -73,6 +76,8 @@ export function Home() {
           </button>
         </div>
       </section>
+
+      {state.onboarded && <StreakCard onOpen={() => setStreakOpen(true)} />}
 
       {!ready.ready ? (
         <section className="card build-card">
@@ -123,7 +128,7 @@ export function Home() {
             <div className="look-actions">
               <button className="btn btn-primary" onClick={() => nav.openOutfit(today.id)}>Voir la tenue complète <ArrowRight size={17} /></button>
               <button className="icon-btn" style={{ width: 50, height: 50 }} aria-label="Générer une autre tenue" disabled={generating}
-                onClick={() => generate({ today: true })}>
+                onClick={() => { dispatch({ type: 'checkIn' }); generate({ today: true }); }}>
                 <RefreshCw size={19} className={generating ? 'spin' : ''} />
               </button>
               <button className={cx('icon-btn', today.saved && 'on')} style={{ width: 50, height: 50 }} aria-label={today.saved ? 'Retirer des looks' : 'Sauvegarder le look'}
@@ -160,6 +165,7 @@ export function Home() {
       )}
 
       {weatherOpen && <WeatherSheet onClose={() => setWeatherOpen(false)} />}
+      {streakOpen && <StreakSheet onClose={() => setStreakOpen(false)} />}
     </>
   );
 }

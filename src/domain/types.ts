@@ -1,4 +1,5 @@
 /** Domain model for VESTY. Every outfit references garments by id only. */
+import type { Streak } from '../services/streak/streak';
 
 export type Category = 'top' | 'bottom' | 'shoes' | 'outerwear' | 'accessory';
 
@@ -115,4 +116,6 @@ export interface AppState {
   taste: Taste;
   weather: Weather;
   engine: 'auto' | 'local';
+  /** Daily series with its flame. Missing in data saved before it existed: read it through normalizeStreak(). */
+  streak?: Streak;
 }

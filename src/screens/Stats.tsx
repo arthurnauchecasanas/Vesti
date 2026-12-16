@@ -6,11 +6,18 @@ import { GarmentVisual } from '../components/GarmentVisual';
 import { outfitIds } from '../services/stylist/taste';
 import { CATEGORIES, COLORS } from '../domain/catalog';
 import type { Garment, OutfitItems } from '../domain/types';
+import { streakOf } from '../store/store';
+import { Flame } from '../components/Flame';
+import { StreakSheet } from '../components/StreakSheet';
+import { flameState } from '../services/streak/streak';
+import { todayKey } from '../lib/util';
 
 export function Stats() {
   const { state, generate } = useVesti();
   const nav = useNav();
   const [busy, setBusy] = useState<string | null>(null);
+  const [streakOpen, setStreakOpen] = useState(false);
+  const streak = streakOf(state);
   const w = state.wardrobe;
   const used = new Set(state.outfits.flatMap(outfitIds));
   const usedPct = w.length ? Math.round((w.filter((g) => used.has(g.id)).length / w.length) * 100) : 0;
@@ -33,6 +40,11 @@ export function Stats() {
   return (
     <>
       <header className="topbar"><h1 className="h1" style={{ fontSize: 34 }}>Statistiques</h1></header>
+      <button className="card streak-stat" onClick={() => setStreakOpen(true)}>
+        <Flame size={30} state={flameState(streak, todayKey())} style={streak.flame} />
+        <span className="grow"><b>Série : {streak.current} jour{streak.current > 1 ? 's' : ''}</b><br /><span className="muted small">Record {streak.best} · {streak.reached.length} badge{streak.reached.length > 1 ? 's' : ''} sur 8 · voir mes récompenses</span></span>
+      </button>
+      {streakOpen && <StreakSheet onClose={() => setStreakOpen(false)} />}
       {w.length === 0 ? <div className="empty"><h2 className="h2">Pas encore de données</h2><p>Ajoute des vêtements pour voir tes statistiques.</p></div> : <>
         <div className="kpis">
           <div className="kpi dark"><div className="v">{w.length}</div><div className="l">Vêtements enregistrés</div></div>
