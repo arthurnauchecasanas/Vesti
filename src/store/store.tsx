@@ -7,7 +7,7 @@ import { loadMeta, push, saveMeta, unpack } from '../services/account/sync';
 import { emptyTaste, learn, outfitIds, describeTaste } from '../services/stylist/taste';
 import { generateLocal, canGenerate, type StyleContext } from '../services/stylist/engine';
 import { resolveAI, AIError, type StylistAI } from '../services/ai';
-import { uid, todayKey } from '../lib/util';
+import { uid, todayKey, isToday } from '../lib/util';
 
 const initial = (): AppState => ({
   version: 1,
@@ -83,7 +83,7 @@ function reducer(s: AppState, a: Action): AppState {
     }
     case 'wear': {
       const o = s.outfits.find((x) => x.id === a.id);
-      if (!o || o.wornAt?.slice(0, 10) === todayKey()) return s;
+      if (!o || isToday(o.wornAt)) return s;
       const ids = outfitIds(o);
       const now = new Date().toISOString();
       return {

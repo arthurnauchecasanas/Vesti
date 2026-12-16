@@ -8,7 +8,7 @@ import { SourceBadge } from './Home';
 import { alternativesFor, describe } from '../services/stylist/engine';
 import { categoryShort, styleLabel } from '../domain/catalog';
 import type { Garment, Slot } from '../domain/types';
-import { cx, todayKey } from '../lib/util';
+import { cx, isToday } from '../lib/util';
 
 export function OutfitDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const { state, dispatch, styleContext, toast } = useVesti();
@@ -37,7 +37,7 @@ export function OutfitDetail({ id, onClose }: { id: string; onClose: () => void 
   }, [o, replace, styleContext]);
 
   if (!o) return null;
-  const worn = o.wornAt?.slice(0, 10) === todayKey();
+  const worn = isToday(o.wornAt);
 
   return (
     <div className="page" role="dialog" aria-label={o.title}>
