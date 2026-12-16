@@ -7,7 +7,7 @@ import type { Weather, WeatherCondition } from '../../domain/types';
 
 function codeToCondition(code: number, temp: number): WeatherCondition {
   if ([71, 73, 75, 77, 85, 86].includes(code)) return 'neige';
-  if (code >= 51 && code <= 82) return 'pluie';
+  if ((code >= 51 && code <= 82) || code >= 95) return 'pluie'; // 95-99 : orages
   if (code <= 1) return temp < 5 ? 'froid' : 'soleil';
   return temp < 5 ? 'froid' : 'nuageux';
 }

@@ -107,7 +107,7 @@ export function Profile() {
           </div>}
           <div className="list-row"><span className="grow"><b>Ce que VESTY a appris</b><br /><span className="muted small">{describeTaste(state.taste, state.wardrobe)}</span></span></div>
         </div>
-        {!ai && aiReady && <div className="config"><KeyRound size={14} style={{ verticalAlign: -2 }} /> Pour connecter Claude hors de claude.ai : lance le serveur VESTY avec <code>ANTHROPIC_API_KEY</code> et construis l’app avec <code>VITE_VESTI_API_URL</code> (voir README).</div>}
+        {!ai && aiReady && <div className="config"><KeyRound size={14} style={{ verticalAlign: -2 }} /> Pour activer Claude : ajoute la variable <code>ANTHROPIC_API_KEY</code> dans les réglages du site (Netlify, Environment variables), puis redéploie (voir README).</div>}
       </section>
 
       <section className="section">
