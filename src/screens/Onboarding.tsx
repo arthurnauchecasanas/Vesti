@@ -16,7 +16,7 @@ import { useTilt } from '../lib/tilt';
 type CollagePiece = { img: string; thumb: string; alt: string; x: string; y: number; w: number; ar: number; r: number; d: number; z: number };
 const COLLAGE: CollagePiece[] = [
   { img: '/onboarding/jean-large-delave-detoure.webp', thumb: '/onboarding/jean-large-delave.webp', alt: 'Jean large délavé', x: '66%', y: 0, w: 26, ar: 193 / 440, r: 7, d: 0.06, z: 11 },
-  { img: '/onboarding/pull-maille-moutarde-detoure.webp', thumb: '/onboarding/pull-maille-moutarde.webp', alt: 'Pull moutarde en grosse maille', x: '47%', y: 118, w: 37, ar: 370 / 440, r: 9, d: 0.12, z: 7 },
+  { img: '/onboarding/pull-maille-moutarde-detoure.webp', thumb: '/onboarding/pull-maille-moutarde.webp', alt: 'Pull moutarde en grosse maille', x: '47%', y: 118, w: 37, ar: 392 / 440, r: 9, d: 0.12, z: 7 },
   { img: '/onboarding/pull-torsade-bleu-detoure.webp', thumb: '/onboarding/pull-torsade-bleu.webp', alt: 'Pull bleu en maille torsadée', x: '4%', y: 12, w: 46, ar: 395 / 440, r: -8, d: 0, z: 16 },
   { img: '/onboarding/sneaker-blanche-noire-detoure.webp', thumb: '/onboarding/sneaker-blanche-noire.webp', alt: 'Sneaker blanche et noire à motif dessiné', x: '7%', y: 226, w: 52, ar: 440 / 219, r: -8, d: 0.2, z: 24 },
 ];
