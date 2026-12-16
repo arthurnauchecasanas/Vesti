@@ -62,6 +62,8 @@ src/
   components/    TabBar, OutfitBoard (composition flat-lay), GarmentArt (illustrations SVG), formulaires…
   screens/       Onboarding, Accueil, Dressing, Scanner, Tenue, Statistiques, Profil
 server/app.ts    API /api/ai/recognize et /api/ai/outfits (Hono)
+server/auth.ts   comptes : /api/auth/* (inscription, connexion) et /api/account/* (dressing sauvegardé)
+server/kv.ts     stockage des comptes : Netlify Blobs, ou fichiers sur le serveur Node
 server/index.ts  serveur Node (site + API)
 netlify/         fonction Netlify qui expose server/app.ts
 ```
@@ -85,12 +87,14 @@ de pièces, par style et par couleur. Il évolue avec « J'aime / Pas pour moi �
 | Claude sur le site web | Clé **`ANTHROPIC_API_KEY`** sur le serveur (`npm start`). Si l'API est sur un autre domaine que le site : build avec **`VITE_VESTI_API_URL=https://ton-serveur`** | Prêt, à déployer |
 | Modèle | `VESTI_MODEL` (défaut `claude-opus-5-5`) ; fallback automatique côté serveur si le modèle refuse | Prêt |
 | Météo réelle | Aucune clé (Open-Meteo). Nécessite la géolocalisation, donc l'app servie sur son propre domaine en HTTPS | Prêt hors aperçu |
-| Comptes utilisateurs + photos dans le cloud | Remplacer `LocalRepository` par un repository Supabase (Auth + Postgres + Storage) : `SUPABASE_URL`, `SUPABASE_ANON_KEY` | À faire (v2) |
+| Comptes utilisateurs + photos dans le cloud | Rien à configurer. Création de compte et connexion par e-mail + mot de passe (`server/auth.ts`), mots de passe hachés (scrypt), sessions par jeton. Stockage : **Netlify Blobs** sur Netlify (inclus, automatique), fichiers dans `VESTI_DATA_DIR` (défaut `./data`) sur le serveur Node. Sans compte, l'app reste en mode invité (données sur l'appareil). Pas encore de « mot de passe oublié » (il faudrait un service d'envoi d'e-mails) | Prêt |
 | Détourage des photos | v0.1 : détourage local (`services/cutout.ts`) : contour du vêtement fourni par Claude puis affiné sur les couleurs (tout fond) ; sinon fond uni par remplissage, ou segmentation des couleurs (fond chargé, moins précis). Pour un détourage pro sur tous les fonds dans l'app installée : modèle de segmentation (ex. U2-Net via onnxruntime-web) ou service type remove.bg / Photoroom. Le fond blanc n'est jamais appliqué automatiquement : bouton manuel, avec retour à la photo d'origine | Manuel, modèle pro en v2 |
 | Sécurité du serveur | `VESTI_ALLOWED_ORIGIN`, et un jeton utilisateur (le client sait déjà envoyer `Authorization: Bearer`) | À faire avec les comptes |
 
 ## Limites connues de la v0.1
 
-- Les données restent sur l'appareil (localStorage). Beaucoup de photos peuvent remplir le stockage : l'app prévient.
+- En mode invité, les données restent sur l'appareil (localStorage). Beaucoup de photos peuvent remplir le stockage : l'app prévient.
+- Avec un compte, la dernière modification gagne : si deux appareils modifient le dressing hors connexion en même temps, le dernier envoyé l'emporte.
+- Pas de réinitialisation du mot de passe par e-mail pour l'instant.
 - Dans l'aperçu claude.ai, la caméra s'ouvre via le sélecteur de fichiers (photo ou galerie).
 - Sans Claude, le scanner estime seulement la couleur ; type, matière et style sont à compléter à la main.

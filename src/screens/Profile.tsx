@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Sparkles, Cpu, RotateCcw, Shirt, Trash2, KeyRound } from 'lucide-react';
+import { Sparkles, Cpu, RotateCcw, Shirt, Trash2, KeyRound, LogIn, LogOut, UserPlus, Cloud, CloudOff, UserX } from 'lucide-react';
+import { useAuth } from '../store/auth';
+import { AccountSheet, type AccountMode } from '../components/AccountSheet';
 import { useVesti } from '../store/store';
 import { Chip, Logo, Segmented, Switch } from '../components/ui';
 import { COLORS, FITS, STYLES } from '../domain/catalog';
@@ -8,9 +10,24 @@ import type { StyleTag } from '../domain/types';
 import { Check } from 'lucide-react';
 
 export function Profile() {
-  const { state, dispatch, ai, aiReady, toast, storageWarning } = useVesti();
+  const { state, dispatch, ai, aiReady, toast, storageWarning, sync, flush } = useVesti();
+  const auth = useAuth();
   const p = state.profile;
   const [confirmReset, setConfirmReset] = useState(false);
+  const [sheet, setSheet] = useState<AccountMode | null>(null);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const logout = async (force = false) => {
+    setBusy(true);
+    if (!force && !(await flush())) { setBusy(false); setConfirmLogout(true); return; }
+    await auth.logout();
+  };
+  const deleteAccount = async () => {
+    setBusy(true);
+    try { await auth.deleteAccount(); } catch { setBusy(false); toast('Suppression impossible pour le moment, réessaie.', 'error'); }
+  };
+  const syncLabel = sync === 'saving' ? 'Sauvegarde en cours…' : sync === 'saved' ? 'Dressing sauvegardé sur ton compte' : 'Modifications en attente d’envoi (hors connexion ?)';
   const set = (patch: Partial<typeof p>) => dispatch({ type: 'profile', profile: patch });
   const themeName = p.themeColor === null ? null : (p.themeColor && p.favoriteColors.includes(p.themeColor) ? p.themeColor : p.favoriteColors[0] ?? null);
   const toggle = (key: 'styles' | 'dislikedStyles', s: StyleTag) => {
@@ -90,13 +107,42 @@ export function Profile() {
       <section className="section">
         <div className="section-head"><h2 className="h2">Compte et données</h2></div>
         <div className="list">
-          <div className="list-row"><Cpu size={18} /><span className="grow"><b>Profil local</b><br /><span className="muted small">Tes données restent sur cet appareil. Comptes synchronisés : prévu en V2.</span></span></div>
+          {auth.session ? (<>
+            <div className="list-row">{sync === 'pending' ? <CloudOff size={18} /> : <Cloud size={18} />}<span className="grow"><b>{auth.session.user.email}</b><br /><span className="muted small">{syncLabel}</span></span></div>
+            <button className="list-row" disabled={busy} onClick={() => logout()}><LogOut size={18} /><span className="grow">Se déconnecter</span></button>
+          </>) : auth.available ? (<>
+            <div className="list-row"><Cpu size={18} /><span className="grow"><b>Mode invité</b><br /><span className="muted small">Tes données restent sur cet appareil. Crée un compte pour les sauvegarder et les retrouver partout.</span></span></div>
+            <button className="list-row" onClick={() => setSheet('signup')}><UserPlus size={18} /><span className="grow"><b>Créer un compte</b></span></button>
+            <button className="list-row" onClick={() => setSheet('login')}><LogIn size={18} /><span className="grow">Se connecter</span></button>
+          </>) : (
+            <div className="list-row"><Cpu size={18} /><span className="grow"><b>Profil local</b><br /><span className="muted small">{auth.available === null ? 'Vérification des comptes…' : 'Tes données restent sur cet appareil. Les comptes ne sont pas disponibles sur cette version.'}</span></span></div>
+          )}
           <button className="list-row" onClick={() => { dispatch({ type: 'loadDemo' }); toast('Dressing de démo ajouté'); }}><Shirt size={18} /><span className="grow">Ajouter le dressing de démo</span></button>
           <button className="list-row" onClick={() => setConfirmReset(true)}><Trash2 size={18} color="var(--danger)" /><span className="grow" style={{ color: 'var(--danger)' }}>Tout réinitialiser</span></button>
+          {auth.session && <button className="list-row" onClick={() => setConfirmDelete(true)}><UserX size={18} color="var(--danger)" /><span className="grow" style={{ color: 'var(--danger)' }}>Supprimer mon compte</span></button>}
         </div>
+        {confirmLogout && (
+          <div className="card" style={{ padding: 16, marginTop: 12 }}>
+            <p style={{ margin: '0 0 12px', fontWeight: 600 }}>Tes dernières modifications n’ont pas pu être envoyées (pas de connexion ?). Si tu te déconnectes maintenant, elles seront perdues.</p>
+            <div className="row2">
+              <button className="btn btn-secondary" onClick={() => setConfirmLogout(false)}>Rester connecté</button>
+              <button className="btn btn-danger" disabled={busy} onClick={() => logout(true)}><LogOut size={16} /> Déconnecter</button>
+            </div>
+          </div>
+        )}
+        {confirmDelete && (
+          <div className="card" style={{ padding: 16, marginTop: 12 }}>
+            <p style={{ margin: '0 0 12px', fontWeight: 600 }}>Supprimer définitivement ton compte et le dressing sauvegardé en ligne ? Cette action est irréversible.</p>
+            <div className="row2">
+              <button className="btn btn-secondary" onClick={() => setConfirmDelete(false)}>Annuler</button>
+              <button className="btn btn-danger" disabled={busy} onClick={deleteAccount}><UserX size={16} /> Supprimer</button>
+            </div>
+          </div>
+        )}
+        {sheet && <AccountSheet mode={sheet} onClose={() => setSheet(null)} />}
         {confirmReset && (
           <div className="card" style={{ padding: 16, marginTop: 12 }}>
-            <p style={{ margin: '0 0 12px', fontWeight: 600 }}>Effacer ton dressing, tes tenues et tes préférences ? L’introduction se relancera.</p>
+            <p style={{ margin: '0 0 12px', fontWeight: 600 }}>{auth.session ? 'Effacer ton dressing, tes tenues et tes préférences, aussi sur ton compte ? L’introduction se relancera.' : 'Effacer ton dressing, tes tenues et tes préférences ? L’introduction se relancera.'}</p>
             <div className="row2">
               <button className="btn btn-secondary" onClick={() => setConfirmReset(false)}>Annuler</button>
               <button className="btn btn-danger" onClick={() => dispatch({ type: 'reset' })}><RotateCcw size={16} /> Réinitialiser</button>

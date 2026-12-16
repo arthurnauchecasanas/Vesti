@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { VestiProvider, useVesti } from './store/store';
+import { AuthProvider, useAuth } from './store/auth';
 import { TabBar, type Tab } from './components/TabBar';
 import { NavContext } from './lib/nav';
 import { Home } from './screens/Home';
@@ -69,6 +70,12 @@ function Shell() {
   );
 }
 
+/** Each account (or the guest) gets its own store, rebuilt when the user logs in or out. */
+function Accounted() {
+  const { session, expire } = useAuth();
+  return <VestiProvider key={session?.user.id ?? 'guest'} account={session} onExpired={expire}><Shell /></VestiProvider>;
+}
+
 export default function App() {
-  return <VestiProvider><Shell /></VestiProvider>;
+  return <AuthProvider><Accounted /></AuthProvider>;
 }

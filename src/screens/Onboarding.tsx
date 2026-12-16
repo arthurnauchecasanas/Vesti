@@ -7,6 +7,8 @@ import type { StyleTag } from '../domain/types';
 import type { Tab } from '../components/TabBar';
 import { cx } from '../lib/util';
 import { Logo } from '../components/ui';
+import { useAuth } from '../store/auth';
+import { AccountSheet } from '../components/AccountSheet';
 
 const COLLAGE = [
   { s: 'coat', c: '#b88a58', x: '4%', y: 10, w: 44, r: -5, d: 0 },
@@ -21,6 +23,8 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState(state.profile.name);
   const [styles, setStyles] = useState<StyleTag[]>(state.profile.styles);
+  const { available: accounts } = useAuth();
+  const [loginOpen, setLoginOpen] = useState(false);
 
   const finish = (withDemo: boolean) => {
     dispatch({ type: 'finishOnboarding', withDemo, profile: { ...state.profile, name: name.trim(), styles } });
@@ -48,6 +52,7 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
             <p className="lead">Scanne les vêtements que tu possèdes déjà. Chaque matin, VESTY compose ta tenue avec tes propres pièces.</p>
             <div className="onb-foot">
               <button className="btn btn-primary btn-block" onClick={() => setStep(1)}>Commencer <ArrowRight size={18} /></button>
+              {accounts && <button className="btn btn-ghost btn-block" onClick={() => setLoginOpen(true)}>J’ai déjà un compte · Se connecter</button>}
               <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>Ton dressing, ton style, des possibilités infinies.</p>
             </div>
           </div>
@@ -111,6 +116,7 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
           </div>
         )}
       </div>
+      {loginOpen && <AccountSheet mode="login" onClose={() => setLoginOpen(false)} />}
     </div>
   );
 }

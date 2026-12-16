@@ -11,12 +11,15 @@ export interface Repository {
   clear(): void;
 }
 
-const KEY = 'vesti:v1';
+/** Guest data (no account) lives here; each account gets its own key, see accountKey(). */
+export const GUEST_KEY = 'vesti:v1';
+export const accountKey = (userId: string) => `vesti:v1:u:${userId}`;
 
 export class LocalRepository implements Repository {
+  constructor(private key: string = GUEST_KEY) {}
   load(): AppState | null {
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = localStorage.getItem(this.key);
       if (!raw) return null;
       const s = JSON.parse(raw) as AppState;
       return s?.version === 1 ? s : null;
@@ -26,7 +29,7 @@ export class LocalRepository implements Repository {
   }
   save(state: AppState) {
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      localStorage.setItem(this.key, JSON.stringify(state));
       return { ok: true as const };
     } catch (e) {
       const quota = (e as DOMException)?.name === 'QuotaExceededError';
@@ -34,6 +37,6 @@ export class LocalRepository implements Repository {
     }
   }
   clear() {
-    try { localStorage.removeItem(KEY); } catch { /* storage unavailable */ }
+    try { localStorage.removeItem(this.key); } catch { /* storage unavailable */ }
   }
 }

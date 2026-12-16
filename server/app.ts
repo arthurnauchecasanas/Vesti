@@ -13,12 +13,14 @@ import { cors } from 'hono/cors';
 import { RECOGNITION_PROMPT, RECOGNITION_SCHEMA, OUTFITS_SCHEMA, buildOutfitPrompt } from '../src/services/ai/prompts';
 import { validateOutfits } from '../src/services/ai/validate';
 import type { OutfitRequest } from '../src/services/ai/types';
+import { registerAuth } from './auth';
 
 const MODEL = process.env.VESTI_MODEL ?? 'claude-opus-5-5';
 export const HAS_KEY = !!process.env.ANTHROPIC_API_KEY;
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY ?? 'missing' });
 export const app = new Hono();
-app.use('/api/*', cors({ origin: process.env.VESTI_ALLOWED_ORIGIN ?? '*' }));
+app.use('/api/*', cors({ origin: process.env.VESTI_ALLOWED_ORIGIN ?? '*', allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'] }));
+registerAuth(app);
 
 type Content = Anthropic.Beta.Messages.BetaContentBlockParam[];
 
@@ -76,4 +78,4 @@ app.post('/api/ai/outfits', async (c) => {
   }
 });
 
-app.get('/health', (c) => c.json({ ok: true, ai: HAS_KEY, model: MODEL }));
+app.get('/health', (c) => c.json({ ok: true, ai: HAS_KEY, auth: true, model: MODEL }));

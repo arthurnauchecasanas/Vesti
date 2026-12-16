@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import type { AppState, Garment, Outfit, OutfitItems, Profile, Weather } from '../domain/types';
 import { defaultProfile, demoWardrobe, demoWeather } from '../data/demo';
-import { LocalRepository } from '../services/storage/repository';
+import { LocalRepository, accountKey } from '../services/storage/repository';
+import { AccountError, api, type Session } from '../services/account/api';
+import { loadMeta, push, saveMeta, unpack } from '../services/account/sync';
 import { emptyTaste, learn, outfitIds, describeTaste } from '../services/stylist/taste';
 import { generateLocal, canGenerate, type StyleContext } from '../services/stylist/engine';
 import { resolveAI, AIError, type StylistAI } from '../services/ai';
 import { uid, todayKey } from '../lib/util';
-
-const repo = new LocalRepository();
 
 const initial = (): AppState => ({
   version: 1,
@@ -36,7 +36,8 @@ type Action =
   | { type: 'wear'; id: string }
   | { type: 'weather'; weather: Weather }
   | { type: 'engine'; engine: AppState['engine'] }
-  | { type: 'reset' };
+  | { type: 'reset' }
+  | { type: 'replace'; state: AppState };
 
 function reducer(s: AppState, a: Action): AppState {
   switch (a.type) {
@@ -98,6 +99,8 @@ function reducer(s: AppState, a: Action): AppState {
       return { ...s, engine: a.engine };
     case 'reset':
       return initial();
+    case 'replace':
+      return a.state;
   }
 }
 
@@ -120,11 +123,18 @@ interface Ctx {
   styleContext: () => StyleContext;
   storageWarning: string | null;
   disableAI: () => void;
+  /** Account sync: 'off' for guests. */
+  sync: 'off' | 'saving' | 'saved' | 'pending';
+  /** Sends pending changes now (before logging out). Resolves false if they could not be sent. */
+  flush: () => Promise<boolean>;
 }
 
 const VestiContext = createContext<Ctx | null>(null);
 
-export function VestiProvider({ children }: { children: ReactNode }) {
+export function VestiProvider({ children, account, onExpired }: { children: ReactNode; account?: Session | null; onExpired?: () => void }) {
+  const userId = account?.user.id;
+  const token = account?.token;
+  const [repo] = useState(() => new LocalRepository(userId ? accountKey(userId) : undefined));
   const [state, dispatch] = useReducer(reducer, undefined, () => repo.load() ?? initial());
   const [ai, setAi] = useState<StylistAI | null>(null);
   const [aiReady, setAiReady] = useState(false);
@@ -134,12 +144,77 @@ export function VestiProvider({ children }: { children: ReactNode }) {
   const stateRef = useRef(state);
   stateRef.current = state;
 
+  // ---- Account sync (signed in only). The device cache is the source of truth; the server gets a copy.
+  const [sync, setSync] = useState<Ctx['sync']>(userId ? (loadMeta(userId).synced ? 'saved' : 'pending') : 'off');
+  const quietState = useRef<AppState | null>(state); // states that must not be sent back (initial load, pulled from server)
+  const pushTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pushing = useRef<Promise<boolean> | null>(null);
+  const onExpiredRef = useRef(onExpired);
+  onExpiredRef.current = onExpired;
+
+  const runPush = useCallback(async (): Promise<boolean> => {
+    if (!userId || !token) return true;
+    if (pushing.current) await pushing.current;
+    const meta = loadMeta(userId);
+    if (meta.synced) { setSync('saved'); return true; }
+    setSync('saving');
+    const job = (async () => {
+      try {
+        const sent = stateRef.current;
+        const uploaded = await push(token, sent, meta.updatedAt ?? new Date().toISOString(), meta.uploaded);
+        const now = loadMeta(userId);
+        // Only mark synced if nothing changed while uploading.
+        saveMeta(userId, { ...now, uploaded, synced: stateRef.current === sent ? true : now.synced });
+        setSync(stateRef.current === sent ? 'saved' : 'pending');
+        return true;
+      } catch (e) {
+        setSync('pending');
+        if (e instanceof AccountError && e.status === 401) onExpiredRef.current?.();
+        return false;
+      }
+    })();
+    pushing.current = job;
+    try { return await job; } finally { pushing.current = null; }
+  }, [userId, token]);
+
+  const schedulePush = useCallback((delay = 1500) => {
+    clearTimeout(pushTimer.current);
+    pushTimer.current = setTimeout(() => { runPush().then((ok) => { if (!ok) schedulePush(30_000); }); }, delay);
+  }, [runPush]);
+
   useEffect(() => {
     const r = repo.save(state);
     setStorageWarning(r.ok ? null : r.reason === 'quota'
       ? 'Stockage plein : les dernières photos ne sont pas enregistrées sur cet appareil.'
       : 'Stockage indisponible ici : tes données ne seront pas conservées après fermeture.');
-  }, [state]);
+    if (!userId) return;
+    if (state === quietState.current) return;
+    saveMeta(userId, { ...loadMeta(userId), updatedAt: new Date().toISOString(), synced: false });
+    setSync('pending');
+    schedulePush();
+  }, [state, repo, userId, schedulePush]);
+
+  // On open: send what is pending, or take the server copy if another device saved something newer.
+  useEffect(() => {
+    if (!userId || !token) return;
+    let alive = true;
+    const meta = loadMeta(userId);
+    if (!meta.synced) schedulePush(300);
+    else api.getState(token).then(async (remote) => {
+      const now = loadMeta(userId);
+      if (!alive || !remote.state || !remote.updatedAt || !now.synced || (now.updatedAt && remote.updatedAt <= now.updatedAt)) return;
+      const next = await unpack(token, remote.state, stateRef.current);
+      if (!alive || !loadMeta(userId).synced) return;
+      quietState.current = next;
+      saveMeta(userId, { ...loadMeta(userId), updatedAt: remote.updatedAt, synced: true });
+      dispatch({ type: 'replace', state: next });
+    }).catch((e) => { if (e instanceof AccountError && e.status === 401) onExpiredRef.current?.(); });
+    const online = () => { if (!loadMeta(userId).synced) schedulePush(300); };
+    window.addEventListener('online', online);
+    return () => { alive = false; window.removeEventListener('online', online); clearTimeout(pushTimer.current); };
+  }, [userId, token, schedulePush]);
+
+  const flush = useCallback(async () => { clearTimeout(pushTimer.current); return runPush(); }, [runPush]);
 
   useEffect(() => {
     let alive = true;
@@ -205,8 +280,8 @@ export function VestiProvider({ children }: { children: ReactNode }) {
   }, [ai, toast, styleContext]);
 
   const disableAI = useCallback(() => setAi(null), []);
-  const value = useMemo<Ctx>(() => ({ state, dispatch, ai, aiReady, toast, toasts, generate, generating, styleContext, storageWarning, disableAI }),
-    [state, ai, aiReady, toast, toasts, generate, generating, styleContext, storageWarning, disableAI]);
+  const value = useMemo<Ctx>(() => ({ state, dispatch, ai, aiReady, toast, toasts, generate, generating, styleContext, storageWarning, disableAI, sync, flush }),
+    [state, ai, aiReady, toast, toasts, generate, generating, styleContext, storageWarning, disableAI, sync, flush]);
   return <VestiContext.Provider value={value}>{children}</VestiContext.Provider>;
 }
 
