@@ -331,7 +331,9 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .onb { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; }
 .onb .topbar { position: relative; z-index: 5; }
 .onb .screen { padding-bottom: calc(24px + var(--safe-b)); display: flex; flex-direction: column; }
-.onb-hero { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; }
+.onb-hero { flex: 1 0 auto; display: flex; flex-direction: column; }
+/* Contenu calé en bas quand il y a la place ; sur petit écran il défile normalement au lieu de déborder vers le haut (hors de portée). */
+.onb-hero > :first-child { margin-top: auto; }
 .onb-collage { position: relative; height: 320px; flex: none; margin: 0 -8px 10px; }
 .onb-collage .pc { position: absolute; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; animation: pop .7s var(--ease) both; }
 .onb-collage .pc { background: #fff; overflow: hidden; }
@@ -607,6 +609,7 @@ body { background: var(--bg); }
 
 /* Onboarding page 2 : à quoi sert VESTY */
 .onb-why { justify-content: flex-start; gap: 0; }
+.onb-why > :first-child { margin-top: 0; }
 .onb-why .eyebrow { margin: 4px 0 6px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
 .onb-why .h1 { font-size: 32px; }
 .why-demo { margin: 16px 0 4px; padding: 12px; border-radius: 22px; background: var(--bg); box-shadow: var(--raise); }
