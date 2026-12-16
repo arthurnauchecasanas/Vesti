@@ -664,3 +664,6 @@ html[data-theme="dark"] .gcard .ph .art.photo img, html[data-theme="dark"] .boar
 html[data-theme="dark"] .piece .th img, html[data-theme="dark"] .alt .th img, html[data-theme="dark"] .bar-row .th img,
 html[data-theme="dark"] .review-photo img, html[data-theme="dark"] .queue img { filter: brightness(.93); }
 html[data-theme="dark"] .gcard .ph .art.photo, html[data-theme="dark"] .board .tile .art.photo { border-radius: inherit; overflow: hidden; }
+
+/* Thème sombre : les illustrations de pièces très foncées (noir, marine…) gardent un contour lisible sur le fond sombre. */
+html[data-theme="dark"] .art:not(.photo) > svg { filter: drop-shadow(0 0 .6px rgba(255, 255, 255, .55)) drop-shadow(0 0 3px rgba(255, 255, 255, .08)); }
