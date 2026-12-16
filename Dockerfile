@@ -1,4 +1,4 @@
-# VESTI website + AI API in one container.
+# VESTY website + AI API in one container.
 #   docker build -t vesti . && docker run -p 8787:8787 -e ANTHROPIC_API_KEY=sk-ant-... vesti
 FROM node:22-slim
 WORKDIR /app

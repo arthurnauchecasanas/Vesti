@@ -1,5 +1,5 @@
 /**
- * VESTI Node server: serves the website (dist/) and the AI routes from one place.
+ * VESTY Node server: serves the website (dist/) and the AI routes from one place.
  *   npm run build && ANTHROPIC_API_KEY=sk-ant-... npm start      (port 8787 or $PORT)
  */
 import { serve } from '@hono/node-server';
@@ -13,4 +13,4 @@ app.get('*', serveStatic({ path: `${DIST}/index.html` }));
 
 const port = Number(process.env.PORT ?? 8787);
 serve({ fetch: app.fetch, port });
-console.log(`VESTI on http://localhost:${port} (IA ${HAS_KEY ? 'active' : 'désactivée : ANTHROPIC_API_KEY manquante'})`);
+console.log(`VESTY on http://localhost:${port} (IA ${HAS_KEY ? 'active' : 'désactivée : ANTHROPIC_API_KEY manquante'})`);

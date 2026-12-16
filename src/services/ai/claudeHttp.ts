@@ -23,7 +23,7 @@ export function createHttpProvider(baseUrl: string, getToken?: () => Promise<str
         body: JSON.stringify(body),
       });
     } catch {
-      throw new AIError('network', 'Serveur VESTI injoignable.');
+      throw new AIError('network', 'Serveur VESTY injoignable.');
     }
     if (res.status === 429) throw new AIError('rate_limited', 'Trop de requêtes, réessaie dans un instant.');
     if (!res.ok) throw new AIError('network', `Erreur serveur (${res.status}).`);

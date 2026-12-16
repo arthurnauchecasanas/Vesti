@@ -28,7 +28,7 @@ export const RECOGNITION_SCHEMA = {
   },
 } as const;
 
-export const RECOGNITION_PROMPT = `Tu es l'assistant de reconnaissance de vêtements de l'application VESTI.
+export const RECOGNITION_PROMPT = `Tu es l'assistant de reconnaissance de vêtements de l'application VESTY.
 Analyse la photo d'UN vêtement ou accessoire et renvoie uniquement un objet JSON avec :
 - name : nom court en français (type + détail + couleur), ex. "Chemise Oxford bleu ciel"
 - category : une valeur parmi ${CATEGORIES.map((c) => c.id).join(', ')}
@@ -77,7 +77,7 @@ export function buildOutfitPrompt(req: OutfitRequest): string {
   }));
   const p = req.profile;
   const keep = req.keep && Object.keys(req.keep).length ? `\nPièces à conserver obligatoirement : ${JSON.stringify(req.keep)}` : '';
-  return `Tu es le styliste personnel de l'application VESTI.
+  return `Tu es le styliste personnel de l'application VESTY.
 Compose ${req.count} tenue(s) cohérente(s), originale(s) et différente(s) les unes des autres.
 
 RÈGLE ABSOLUE : utilise UNIQUEMENT des "id" présents dans le dressing ci-dessous. N'invente jamais de vêtement.

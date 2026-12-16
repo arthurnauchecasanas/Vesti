@@ -1,6 +1,6 @@
 /**
  * Claude through the claude.ai artifact runtime (`claude.use("sample")`).
- * Available only when VESTI runs as a published Claude artifact; each viewer
+ * Available only when VESTY runs as a published Claude artifact; each viewer
  * is asked for consent on first use. No API key is involved.
  */
 import { buildOutfitPrompt, RECOGNITION_PROMPT } from './prompts';

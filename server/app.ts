@@ -1,5 +1,5 @@
 /**
- * VESTI API (Hono app) — keeps the Anthropic key on the server.
+ * VESTY API (Hono app) — keeps the Anthropic key on the server.
  * Shared by the Node server (server/index.ts) and the Netlify Function (netlify/functions/api.mts).
  * Without a key the site still works with the local engine.
  *

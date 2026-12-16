@@ -1,5 +1,5 @@
 /**
- * VESTI local styling engine — a transparent, rule-based scorer.
+ * VESTY local styling engine — a transparent, rule-based scorer.
  * It is NOT an AI model: it is the offline fallback and the ranking used for
  * "replace one piece". Claude (see services/ai) is used when connected.
  * It only ever picks ids from the wardrobe it receives.

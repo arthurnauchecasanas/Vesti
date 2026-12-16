@@ -81,7 +81,7 @@ export function OutfitDetail({ id, onClose }: { id: string; onClose: () => void 
 
         <section className="section">
           <h2 className="h2" style={{ marginBottom: 12 }}>Ton avis</h2>
-          <p className="muted small" style={{ marginTop: -4 }}>VESTI apprend de tes réactions pour affiner les prochaines propositions.</p>
+          <p className="muted small" style={{ marginTop: -4 }}>VESTY apprend de tes réactions pour affiner les prochaines propositions.</p>
           <div className="rate">
             <button className={cx('btn btn-secondary', o.feedback === 'like' && 'on-like')} onClick={() => dispatch({ type: 'feedback', id, value: o.feedback === 'like' ? undefined : 'like' })}>
               <ThumbsUp size={17} /> J’aime</button>

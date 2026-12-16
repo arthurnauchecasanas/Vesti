@@ -46,7 +46,7 @@ export class ImageError extends Error {
 
 /**
  * Pixel-based estimate of the garment colour: samples the centre of the photo,
- * ignores near-background pixels, snaps to the VESTI palette. Not AI.
+ * ignores near-background pixels, snaps to the VESTY palette. Not AI.
  */
 export async function dominantColor(file: Blob): Promise<string> {
   const img = await loadImage(file);

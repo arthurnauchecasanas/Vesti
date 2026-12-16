@@ -1,6 +1,12 @@
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { cx } from '../lib/util';
+import logoUrl from '../assets/vesty-logo.png';
+
+/** VESTY wordmark (black, transparent background). Height in px; width follows. */
+export function Logo({ height = 20 }: { height?: number }) {
+  return <img className="logo-img" src={logoUrl} alt="VESTY" style={{ height }} />;
+}
 
 export function Sheet({ title, onClose, children, footer }: { title?: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   useEffect(() => {

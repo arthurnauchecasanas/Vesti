@@ -1,5 +1,5 @@
-// VESTI offline cache: network first, cached copy when offline. AI calls are never cached.
-const CACHE = 'vesti-v2';
+// VESTY offline cache: network first, cached copy when offline. AI calls are never cached.
+const CACHE = 'vesti-v3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

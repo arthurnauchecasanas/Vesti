@@ -1,6 +1,6 @@
-# VESTI — Ton dressing, ton styliste personnel
+# VESTY — Ton dressing, ton styliste personnel
 
-Première version interactive (v0.1) de VESTI, une app mobile de styliste personnel.
+Première version interactive (v0.1) de VESTY, une app mobile de styliste personnel.
 Slogan : *Ton dressing, ton style, des possibilités infinies.*
 
 ## Lancer le projet

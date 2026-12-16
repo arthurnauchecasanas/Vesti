@@ -6,6 +6,7 @@ import { STYLES } from '../domain/catalog';
 import type { StyleTag } from '../domain/types';
 import type { Tab } from '../components/TabBar';
 import { cx } from '../lib/util';
+import { Logo } from '../components/ui';
 
 const COLLAGE = [
   { s: 'coat', c: '#b88a58', x: '4%', y: 10, w: 44, r: -5, d: 0 },
@@ -27,10 +28,10 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
   };
 
   return (
-    <div className="onb" role="dialog" aria-label="Bienvenue sur VESTI">
+    <div className="onb" role="dialog" aria-label="Bienvenue sur VESTY">
       <div className="screen" key={step}>
         <header className="topbar">
-          {step > 0 ? <button className="back" onClick={() => setStep(step - 1)}><ChevronLeft size={22} /> Retour</button> : <span className="logo">VESTI</span>}
+          {step > 0 ? <button className="back" onClick={() => setStep(step - 1)}><ChevronLeft size={22} /> Retour</button> : <Logo />}
           <div className="onb-dots" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} className={cx(i === step && 'on')} />)}</div>
         </header>
 
@@ -44,7 +45,7 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
               ))}
             </div>
             <h1 className="h1" style={{ fontSize: 44 }}>Ton dressing,<br /><span className="serif-i">ton styliste</span> personnel.</h1>
-            <p className="lead">Scanne les vêtements que tu possèdes déjà. Chaque matin, VESTI compose ta tenue avec tes propres pièces.</p>
+            <p className="lead">Scanne les vêtements que tu possèdes déjà. Chaque matin, VESTY compose ta tenue avec tes propres pièces.</p>
             <div className="onb-foot">
               <button className="btn btn-primary btn-block" onClick={() => setStep(1)}>Commencer <ArrowRight size={18} /></button>
               <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>Ton dressing, ton style, des possibilités infinies.</p>
@@ -59,7 +60,7 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
               {[
                 [ScanLine, 'Scanne tes vêtements', 'Une photo suffit : type, couleur, matière et style sont reconnus.'],
                 [Sparkles, 'Reçois ton look du jour', 'Des tenues composées uniquement avec ce que tu possèdes, selon la météo.'],
-                [Heart, 'Affine tes goûts', 'Aime, sauvegarde, remplace une pièce : VESTI apprend de toi.'],
+                [Heart, 'Affine tes goûts', 'Aime, sauvegarde, remplace une pièce : VESTY apprend de toi.'],
               ].map(([Icon, t, d], i) => {
                 const I = Icon as typeof ScanLine;
                 return (
@@ -104,7 +105,7 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
               </button>
               <button className="choice" onClick={() => finish(true)}>
                 <span className="ic"><Shirt size={20} /></span>
-                <span><b>Explorer avec un dressing de démo</b><span>30 pièces pour tester VESTI tout de suite</span></span>
+                <span><b>Explorer avec un dressing de démo</b><span>30 pièces pour tester VESTY tout de suite</span></span>
               </button>
             </div>
           </div>

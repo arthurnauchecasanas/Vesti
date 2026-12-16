@@ -24,7 +24,7 @@ export function WeatherSheet({ onClose }: { onClose: () => void }) {
   };
   return (
     <Sheet title="Météo du jour" onClose={onClose}>
-      <p className="muted small" style={{ marginTop: 0 }}>VESTI adapte les tenues à la température. Dans cet aperçu, la météo est simulée : choisis-en une pour voir les propositions changer.</p>
+      <p className="muted small" style={{ marginTop: 0 }}>VESTY adapte les tenues à la température. Dans cet aperçu, la météo est simulée : choisis-en une pour voir les propositions changer.</p>
       <button className="choice" onClick={live} disabled={busy} style={{ marginBottom: 12 }}>
         <span className="ic"><LocateFixed size={20} /></span>
         <span><b>{busy ? 'Localisation…' : 'Utiliser ma position'}</b><span>Météo réelle via Open-Meteo</span></span>

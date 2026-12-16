@@ -5,7 +5,7 @@ import { useVesti } from '../store/store';
 import { useNav } from '../lib/nav';
 import { OutfitBoard } from '../components/OutfitBoard';
 import { WeatherIcon, WeatherSheet } from '../components/WeatherSheet';
-import { Progress } from '../components/ui';
+import { Logo, Progress } from '../components/ui';
 import { readiness, canGenerate } from '../services/stylist/engine';
 import { frenchDate, greeting, todayKey, cx } from '../lib/util';
 import { WEATHER_LABEL } from '../domain/catalog';
@@ -57,7 +57,7 @@ export function Home() {
   return (
     <>
       <header className="topbar">
-        <span className="logo">VESTI</span>
+        <Logo />
         <button className="icon-btn" aria-label="Profil" onClick={() => nav.go('profile')}>
           <span style={{ fontWeight: 700, fontSize: 18, color: 'var(--accent)' }}>{(name || 'V').charAt(0).toUpperCase()}</span>
         </button>

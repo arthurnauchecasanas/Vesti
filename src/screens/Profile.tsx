@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Sparkles, Cpu, RotateCcw, Shirt, Trash2, KeyRound } from 'lucide-react';
 import { useVesti } from '../store/store';
-import { Chip, Segmented, Switch } from '../components/ui';
+import { Chip, Logo, Segmented, Switch } from '../components/ui';
 import { COLORS, FITS, STYLES } from '../domain/catalog';
 import { describeTaste } from '../services/stylist/taste';
 import type { StyleTag } from '../domain/types';
@@ -82,9 +82,9 @@ export function Profile() {
             <span className="grow"><b>Tenues composées par Claude</b><br /><span className="muted small">Sinon, moteur local instantané</span></span>
             <Switch label="Utiliser Claude" on={state.engine === 'auto'} onChange={(v) => dispatch({ type: 'engine', engine: v ? 'auto' : 'local' })} />
           </div>}
-          <div className="list-row"><span className="grow"><b>Ce que VESTI a appris</b><br /><span className="muted small">{describeTaste(state.taste, state.wardrobe)}</span></span></div>
+          <div className="list-row"><span className="grow"><b>Ce que VESTY a appris</b><br /><span className="muted small">{describeTaste(state.taste, state.wardrobe)}</span></span></div>
         </div>
-        {!ai && aiReady && <div className="config"><KeyRound size={14} style={{ verticalAlign: -2 }} /> Pour connecter Claude hors de claude.ai : lance le serveur VESTI avec <code>ANTHROPIC_API_KEY</code> et construis l’app avec <code>VITE_VESTI_API_URL</code> (voir README).</div>}
+        {!ai && aiReady && <div className="config"><KeyRound size={14} style={{ verticalAlign: -2 }} /> Pour connecter Claude hors de claude.ai : lance le serveur VESTY avec <code>ANTHROPIC_API_KEY</code> et construis l’app avec <code>VITE_VESTI_API_URL</code> (voir README).</div>}
       </section>
 
       <section className="section">
@@ -103,7 +103,7 @@ export function Profile() {
             </div>
           </div>
         )}
-        <p className="muted small" style={{ textAlign: 'center', margin: '28px 0 0' }}><span className="logo" style={{ fontSize: 12 }}>VESTI</span><br />Ton dressing, ton style, des possibilités infinies.<br />Version 0.1 · <Sparkles size={11} /> {state.generatedCount} tenues composées</p>
+        <p className="muted small" style={{ textAlign: 'center', margin: '28px 0 0' }}><Logo height={14} /><br />Ton dressing, ton style, des possibilités infinies.<br />Version 0.1 · <Sparkles size={11} /> {state.generatedCount} tenues composées</p>
       </section>
     </>
   );

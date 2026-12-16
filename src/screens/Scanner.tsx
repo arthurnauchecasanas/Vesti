@@ -82,7 +82,7 @@ export function Scanner() {
         }
       } else {
         setNote({ text: ai
-          ? 'Cette app Claude ne permet pas encore d’envoyer des photos à l’IA. Ouvre VESTI sur claude.ai dans ton navigateur pour la reconnaissance automatique. En attendant, la couleur est estimée depuis la photo.'
+          ? 'Cette app Claude ne permet pas encore d’envoyer des photos à l’IA. Ouvre VESTY sur claude.ai dans ton navigateur pour la reconnaissance automatique. En attendant, la couleur est estimée depuis la photo.'
           : 'Reconnaissance IA non connectée ici : la couleur est estimée depuis la photo, complète le type et le style.', warn: true });
       }
       const color = await dominantColor(blob).catch(() => 'Beige');

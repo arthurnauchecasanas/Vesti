@@ -1,5 +1,5 @@
 /**
- * Netlify Function: the VESTI AI API (/api/ai/* and /health) on Netlify.
+ * Netlify Function: the VESTY AI API (/api/ai/* and /health) on Netlify.
  * Set ANTHROPIC_API_KEY (and optionally VESTI_MODEL) in the Netlify site's environment variables.
  */
 import { app } from '../../server/app';

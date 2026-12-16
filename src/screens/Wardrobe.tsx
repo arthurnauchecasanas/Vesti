@@ -103,7 +103,7 @@ export function Wardrobe() {
       {state.wardrobe.length === 0 ? (
         <div className="empty">
           <h2 className="h2">Ton dressing est vide</h2>
-          <p>Scanne tes premières pièces ou explore VESTI avec un dressing de démonstration.</p>
+          <p>Scanne tes premières pièces ou explore VESTY avec un dressing de démonstration.</p>
           <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
             <button className="btn btn-primary" onClick={() => nav.go('scan')}><ScanLine size={18} /> Scanner un vêtement</button>
             <button className="btn btn-ghost" onClick={() => dispatch({ type: 'loadDemo' })}>Charger le dressing de démo</button>

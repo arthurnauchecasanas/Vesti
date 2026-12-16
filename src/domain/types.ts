@@ -1,4 +1,4 @@
-/** Domain model for VESTI. Every outfit references garments by id only. */
+/** Domain model for VESTY. Every outfit references garments by id only. */
 
 export type Category = 'top' | 'bottom' | 'shoes' | 'outerwear' | 'accessory';
 
