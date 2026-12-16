@@ -112,3 +112,14 @@ export const WEATHER_LABEL: Record<WeatherCondition, string> = {
 };
 
 export const MATERIALS = ['Coton', 'Laine', 'Cachemire', 'Lin', 'Denim', 'Cuir', 'Daim', 'Nylon', 'Polyester', 'Velours', 'Soie', 'Toile'];
+
+/** Sensible starting values when a type is picked (saison 1-3, formalité 1-5). */
+export const SUBTYPE_DEFAULTS: Record<Subtype, { warmth: 1 | 2 | 3; formality: 1 | 2 | 3 | 4 | 5 }> = {
+  tshirt: { warmth: 1, formality: 2 }, longsleeve: { warmth: 2, formality: 2 }, shirt: { warmth: 2, formality: 4 },
+  polo: { warmth: 1, formality: 3 }, knit: { warmth: 3, formality: 3 }, hoodie: { warmth: 2, formality: 1 },
+  trousers: { warmth: 2, formality: 4 }, jeans: { warmth: 2, formality: 2 }, shorts: { warmth: 1, formality: 1 }, skirt: { warmth: 2, formality: 3 },
+  sneakers: { warmth: 2, formality: 2 }, boots: { warmth: 3, formality: 3 }, loafers: { warmth: 2, formality: 4 }, derbies: { warmth: 2, formality: 4 },
+  coat: { warmth: 3, formality: 4 }, jacket: { warmth: 2, formality: 2 }, blazer: { warmth: 2, formality: 5 }, puffer: { warmth: 3, formality: 1 },
+  bag: { warmth: 2, formality: 3 }, cap: { warmth: 1, formality: 1 }, beanie: { warmth: 3, formality: 1 }, scarf: { warmth: 3, formality: 3 },
+  watch: { warmth: 2, formality: 3 }, belt: { warmth: 2, formality: 3 }, sunglasses: { warmth: 1, formality: 2 },
+};

@@ -58,6 +58,7 @@ export function GarmentEditor({ id, onClose }: { id: string; onClose: () => void
         )}
         <h1 className="h2" style={{ margin: '18px 0 4px' }}>{existing ? 'Modifier la pièce' : 'Ajouter une pièce'}</h1>
         {existing && <p className="muted small" style={{ margin: '0 0 16px' }}>Portée {existing.wearCount} fois · présente dans {inOutfits} tenue{inOutfits > 1 ? 's' : ''}</p>}
+        <GarmentForm value={draft} onChange={setDraft} />
         <div className="list" style={{ marginBottom: 18 }}>
           <div className="list-row">
             <WashingMachine size={20} />
@@ -68,7 +69,6 @@ export function GarmentEditor({ id, onClose }: { id: string; onClose: () => void
             }} />
           </div>
         </div>
-        <GarmentForm value={draft} onChange={setDraft} />
         <button className="btn btn-primary btn-block" onClick={save}>{existing ? 'Enregistrer' : 'Ajouter au dressing'}</button>
         {existing && (!confirm ? (
           <button className="btn btn-ghost btn-block" style={{ marginTop: 8, color: 'var(--danger)' }} onClick={() => setConfirm(true)}><Trash2 size={17} /> Supprimer la pièce</button>
