@@ -28,7 +28,7 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
   const { available: accounts } = useAuth();
   const [loginOpen, setLoginOpen] = useState(false);
   const collageRef = useRef<HTMLDivElement>(null);
-  useTilt(collageRef);
+  useTilt(collageRef, step);
 
   const finish = (withDemo: boolean) => {
     dispatch({ type: 'finishOnboarding', withDemo, profile: { ...state.profile, name: name.trim(), styles } });

@@ -9,7 +9,8 @@ const clamp = (v: number) => Math.max(-1, Math.min(1, v));
  * Écrit --tx / --ty (entre -1 et 1, lissés) sur l'élément ; chaque enfant les multiplie par sa profondeur en CSS.
  * Sur iOS, l'accès au capteur est demandé au premier toucher de l'écran.
  */
-export function useTilt(ref: RefObject<HTMLElement | null>) {
+/** `remountKey` : à changer quand l'élément est recréé (ex. retour sur la page), pour rebrancher les capteurs. */
+export function useTilt(ref: RefObject<HTMLElement | null>, remountKey?: unknown) {
   useEffect(() => {
     const el = ref.current;
     if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -69,5 +70,5 @@ export function useTilt(ref: RefObject<HTMLElement | null>) {
       document.documentElement.removeEventListener('pointerleave', onLeave);
       if (askOnTouch) window.removeEventListener('touchend', askOnTouch);
     };
-  }, [ref]);
+  }, [ref, remountKey]);
 }
