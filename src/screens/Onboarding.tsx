@@ -3,20 +3,22 @@ import { ScanLine, Sparkles, Heart, ChevronLeft, Shirt, ArrowRight } from 'lucid
 import { useVesti } from '../store/store';
 import { GarmentArt } from '../components/GarmentArt';
 import { STYLES } from '../domain/catalog';
-import type { StyleTag } from '../domain/types';
+import type { StyleTag, Subtype } from '../domain/types';
 import type { Tab } from '../components/TabBar';
 import { cx } from '../lib/util';
 import { Logo } from '../components/ui';
 import { useAuth } from '../store/auth';
 import { AccountSheet } from '../components/AccountSheet';
 
-const COLLAGE = [
-  { s: 'coat', c: '#b88a58', x: '4%', y: 10, w: 44, r: -5, d: 0 },
-  { s: 'knit', c: '#ece3d2', x: '54%', y: 0, w: 40, r: 4, d: 0.08 },
-  { s: 'trousers', c: '#8d8a85', x: '58%', y: 148, w: 36, r: -3, d: 0.16 },
-  { s: 'loafers', c: '#1d1b19', x: '12%', y: 186, w: 34, r: 3, d: 0.24 },
-  { s: 'watch', c: '#ece3d2', x: '42%', y: 120, w: 20, r: 0, d: 0.32 },
-] as const;
+// Collage de l'accueil : vraies photos produit + pièces illustrées dans les mêmes tons (bleu, denim, neutres).
+type CollagePiece = { x: string; y: number; w: number; ar: number; r: number; d: number } & ({ img: string; alt: string } | { s: Subtype; c: string });
+const COLLAGE: CollagePiece[] = [
+  { img: '/onboarding/pull-torsade-bleu.webp', alt: 'Pull bleu en maille torsadée', x: '3%', y: 8, w: 48, ar: 0.95, r: -4, d: 0 },
+  { img: '/onboarding/jean-large-delave.webp', alt: 'Jean large délavé', x: '57%', y: 0, w: 38, ar: 0.62, r: 3, d: 0.08 },
+  { s: 'jacket', c: '#5d7ea6', x: '41%', y: 150, w: 22, ar: 1, r: 6, d: 0.16 },
+  { s: 'shirt', c: '#f4f1ea', x: '9%', y: 206, w: 27, ar: 1, r: 4, d: 0.24 },
+  { s: 'beanie', c: '#33506f', x: '66%', y: 238, w: 22, ar: 1, r: -5, d: 0.32 },
+];
 
 export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
   const { state, dispatch } = useVesti();
@@ -43,8 +45,10 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
           <div className="onb-hero">
             <div className="onb-collage" aria-hidden="true">
               {COLLAGE.map((p, i) => (
-                <div key={i} className="pc" style={{ left: p.x, top: p.y, width: `${p.w}%`, aspectRatio: '1', transform: `rotate(${p.r}deg)`, animationDelay: `${p.d}s`, background: i % 2 ? 'var(--card)' : 'var(--linen)' }}>
-                  <div style={{ width: '86%', height: '86%' }}><GarmentArt subtype={p.s} color={p.c} /></div>
+                <div key={i} className={cx('pc', 'img' in p && 'pc-photo')} style={{ left: p.x, top: p.y, width: `${p.w}%`, aspectRatio: String(p.ar), transform: `rotate(${p.r}deg)`, animationDelay: `${p.d}s` }}>
+                  {'img' in p
+                    ? <img src={p.img} alt={p.alt} decoding="async" />
+                    : <div style={{ width: '82%', height: '82%' }}><GarmentArt subtype={p.s} color={p.c} /></div>}
                 </div>
               ))}
             </div>

@@ -331,6 +331,8 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .onb-hero { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; }
 .onb-collage { position: relative; height: 320px; flex: none; margin: 0 -8px 10px; }
 .onb-collage .pc { position: absolute; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; animation: pop .7s var(--ease) both; }
+.onb-collage .pc { background: #fff; overflow: hidden; }
+.onb-collage .pc-photo img { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: contain; mix-blend-mode: multiply; }
 .onb-dots { display: flex; gap: 6px; }
 .onb-dots i { width: 6px; height: 6px; border-radius: 9px; background: var(--sand); transition: width .3s var(--ease), background .3s; }
 .onb-dots i.on { width: 22px; background: var(--ink); }
