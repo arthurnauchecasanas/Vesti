@@ -327,6 +327,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 
 /* ---------- Onboarding ---------- */
 .onb { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; }
+.onb .topbar { position: relative; z-index: 5; }
 .onb .screen { padding-bottom: calc(24px + var(--safe-b)); display: flex; flex-direction: column; }
 .onb-hero { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; }
 .onb-collage { position: relative; height: 320px; flex: none; margin: 0 -8px 10px; }
