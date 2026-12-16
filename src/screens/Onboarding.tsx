@@ -17,7 +17,7 @@ type CollagePiece = { img: string; alt: string; x: string; y: number; w: number;
 const COLLAGE: CollagePiece[] = [
   { img: '/onboarding/jean-large-delave-detoure.webp', alt: 'Jean large délavé', x: '63%', y: 0, w: 31, ar: 246 / 440, r: 7, d: 0.06, z: 11 },
   { img: '/onboarding/sweat-capuche-gris-detoure.webp', alt: 'Sweat à capuche gris clair, vu de dos', x: '45%', y: 112, w: 40, ar: 417 / 440, r: 8, d: 0.12, z: 7 },
-  { img: '/onboarding/maillot-cerisier-detoure.webp', alt: 'Maillot blanc à motif fleurs de cerisier', x: '3%', y: 14, w: 48, ar: 440 / 428, r: -7, d: 0, z: 16 },
+  { img: '/onboarding/maillot-cerisier-detoure.webp', alt: 'Maillot blanc à motif fleurs de cerisier', x: '3%', y: 14, w: 48, ar: 440 / 367, r: -7, d: 0, z: 16 },
   { img: '/onboarding/sneaker-blanche-noire-detoure.webp', alt: 'Sneaker blanche et noire à motif dessiné', x: '7%', y: 226, w: 52, ar: 440 / 219, r: -8, d: 0.2, z: 24 },
 ];
 // Page 2 : exemple de tenue du jour, avec les photos d'origine sur fond blanc.
