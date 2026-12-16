@@ -8,6 +8,7 @@ import { COLORS, FITS, STYLES } from '../domain/catalog';
 import { describeTaste } from '../services/stylist/taste';
 import type { StyleTag } from '../domain/types';
 import { Check } from 'lucide-react';
+import { setAppearance, useAppearance } from '../lib/theme';
 
 export function Profile() {
   const { state, dispatch, ai, aiReady, toast, storageWarning, sync, flush } = useVesti();
@@ -28,6 +29,7 @@ export function Profile() {
     try { await auth.deleteAccount(); } catch { setBusy(false); toast('Suppression impossible pour le moment, réessaie.', 'error'); }
   };
   const syncLabel = sync === 'saving' ? 'Sauvegarde en cours…' : sync === 'saved' ? 'Dressing sauvegardé sur ton compte' : 'Modifications en attente d’envoi (hors connexion ?)';
+  const { appearance } = useAppearance();
   const set = (patch: Partial<typeof p>) => dispatch({ type: 'profile', profile: patch });
   const themeName = p.themeColor === null ? null : (p.themeColor && p.favoriteColors.includes(p.themeColor) ? p.themeColor : p.favoriteColors[0] ?? null);
   const toggle = (key: 'styles' | 'dislikedStyles', s: StyleTag) => {
@@ -73,6 +75,10 @@ export function Profile() {
             <Chip key={name} on={themeName === name} onClick={() => set({ themeColor: name })}><span className="swatch" style={{ background: c.hex }} />{name}</Chip>); })}
         </div>
         {!p.favoriteColors.length && <p className="muted small" style={{ margin: '10px 0 0' }}>Choisis une couleur préférée ci-dessus pour teinter l’app.</p>}
+        <div className="field" style={{ marginTop: 18 }}><span>Apparence</span>
+          <Segmented label="Apparence" value={appearance} onChange={setAppearance}
+            options={[{ id: 'light', label: 'Clair' }, { id: 'dark', label: 'Sombre' }, { id: 'auto', label: 'Auto' }]} /></div>
+        <p className="muted small" style={{ margin: '-4px 0 0' }}>Auto suit le réglage clair ou sombre de ton téléphone.</p>
       </section>
 
       <section className="section">

@@ -125,7 +125,7 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
             <p className="lead">Avec un haut, un bas et une paire de chaussures, ton premier look est prêt. Huit pièces donnent déjà de belles variations.</p>
             <div style={{ display: 'grid', gap: 10, marginTop: 24 }}>
               <button className="choice" onClick={() => finish(false)}>
-                <span className="ic" style={{ background: 'var(--btn-grad)', color: '#fff' }}><ScanLine size={20} /></span>
+                <span className="ic" style={{ background: 'var(--btn-grad)', color: 'var(--on-btn)' }}><ScanLine size={20} /></span>
                 <span><b>Scanner mes vêtements</b><span>Photo ou galerie, plusieurs pièces à la suite</span></span>
               </button>
               <button className="choice" onClick={() => finish(true)}>

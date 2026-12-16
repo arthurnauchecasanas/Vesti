@@ -75,7 +75,7 @@ export function Wardrobe() {
         {q && <button aria-label="Effacer" onClick={() => setQ('')}><X size={16} /></button>}
         <button className="icon-btn plain" style={{ width: 36, height: 36, position: 'relative' }} aria-label="Filtres" onClick={() => setFilters(true)}>
           <SlidersHorizontal size={18} />
-          {activeFilters > 0 && <span style={{ position: 'absolute', top: 2, right: 2, width: 16, height: 16, borderRadius: 9, background: 'var(--brown)', color: '#fff', fontSize: 10, display: 'grid', placeItems: 'center', fontWeight: 700 }}>{activeFilters}</span>}
+          {activeFilters > 0 && <span style={{ position: 'absolute', top: 2, right: 2, width: 16, height: 16, borderRadius: 9, background: 'var(--btn)', color: 'var(--on-btn)', fontSize: 10, display: 'grid', placeItems: 'center', fontWeight: 700 }}>{activeFilters}</span>}
         </button>
       </label>
 

@@ -12,7 +12,7 @@ import { OutfitDetail } from './screens/OutfitDetail';
 import { GarmentEditor } from './screens/GarmentEditor';
 import { Onboarding } from './screens/Onboarding';
 import { cx } from './lib/util';
-import { applyTheme } from './lib/theme';
+import { applyTheme, useAppearance } from './lib/theme';
 import { colorInfo } from './domain/catalog';
 
 const TAB_HASH: Record<Tab, string> = { home: 'accueil', wardrobe: 'dressing', scan: 'scanner', stats: 'statistiques', profile: 'profil' };
@@ -28,7 +28,8 @@ function Shell() {
   const p = state.profile;
   const themeName = p.themeColor === null ? null : (p.themeColor && p.favoriteColors.includes(p.themeColor) ? p.themeColor : p.favoriteColors[0]);
   const themeHex = themeName ? colorInfo(themeName)?.hex ?? null : null;
-  useEffect(() => { applyTheme(themeHex); }, [themeHex]);
+  const { dark } = useAppearance();
+  useEffect(() => { applyTheme(themeHex, dark); }, [themeHex, dark]);
 
   useEffect(() => {
     const on = () => setTab(fromHash());
