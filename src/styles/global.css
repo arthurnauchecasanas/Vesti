@@ -334,12 +334,34 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .onb-hero { flex: 1 0 auto; display: flex; flex-direction: column; }
 /* Contenu calé en bas quand il y a la place ; sur petit écran il défile normalement au lieu de déborder vers le haut (hors de portée). */
 .onb-hero > :first-child { margin-top: auto; }
-.onb-collage { position: relative; height: 320px; flex: none; margin: 0 -8px 10px; }
-.onb-collage .pc { position: absolute; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; animation: pop .7s var(--ease) both; }
-.onb-collage .pc { background: #fff; overflow: hidden; }
-/* Parallaxe gyroscope : --tx/--ty posés par useTilt, --z = profondeur de chaque pièce. */
-.onb-collage .pc { translate: calc(var(--tx, 0) * var(--z, 0) * 1px) calc(var(--ty, 0) * var(--z, 0) * 1px); will-change: translate; }
-.onb-collage .pc-photo img { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: contain; mix-blend-mode: multiply; }
+/* Accueil : logo en grand, propre à cette page (l'en-tête des autres écrans garde le petit logo). */
+.onb-brand { position: relative; z-index: 3; display: grid; justify-items: center; gap: 8px; margin: 0 0 6px; animation: rise .6s var(--ease) both; }
+.onb-brand .logo-img { height: 50px; filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--ink) 14%, transparent)); }
+.onb-brand span { font-size: 11px; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: var(--muted); padding-left: .32em; }
+/* Collage : pièces détourées posées en vrac, sans cartes ni cadres. */
+.onb-collage { position: relative; height: 340px; flex: none; margin: 10px -8px 8px; }
+.onb-collage > * { position: absolute; translate: calc(var(--tx, 0) * var(--z, 0) * 1px) calc(var(--ty, 0) * var(--z, 0) * 1px); will-change: translate; }
+.onb-collage .pc { animation: pop .8s var(--ease) both; }
+.onb-collage .pc img { width: 100%; height: 100%; object-fit: contain; display: block; animation: drift 7s ease-in-out var(--f, 0s) infinite;
+  filter: drop-shadow(0 14px 14px rgba(40, 44, 60, .2)) drop-shadow(0 2px 3px rgba(40, 44, 60, .12)); }
+@keyframes drift { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+/* Halo derrière les pièces : un disque creusé dans le fond (néomorphisme) avec une lueur de la couleur d'accent. */
+.onb-halo { left: 50%; top: 50%; width: 290px; height: 290px; margin: -145px 0 0 -145px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 68%), var(--bg);
+  box-shadow: var(--inset); opacity: .9; animation: pop 1s var(--ease) both; }
+/* Petite étiquette façon post-it : on parle de la tenue du jour, pas d'un prix. */
+.onb-note { right: 6%; bottom: 22px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 99px;
+  background: var(--bg); box-shadow: var(--raise-sm); font-size: 12px; font-weight: 600; color: var(--ink-2); rotate: 3deg; animation: rise .6s .45s var(--ease) both; }
+.onb-note svg { color: var(--accent); }
+.onb-title { font-size: 34px; }
+/* Petits écrans (iPhone SE…) : on resserre pour garder le bouton « Commencer » visible sans défiler. */
+@media (max-height: 760px) {
+  .onb-brand .logo-img { height: 40px; }
+  .onb-brand { gap: 5px; }
+  .onb-collage { zoom: .78; margin-top: 4px; }
+  .onb-title { font-size: 30px; }
+}
+.onb-title em { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 1.18em; letter-spacing: 0; color: var(--accent); }
 .onb-dots { display: flex; gap: 6px; }
 .onb-dots i { width: 6px; height: 6px; border-radius: 9px; background: var(--sand); transition: width .3s var(--ease), background .3s; }
 .onb-dots i.on { width: 22px; background: var(--ink); }
@@ -563,7 +585,6 @@ body { background: var(--bg); }
 
 /* Onboarding */
 .onb { background: var(--bg); }
-.onb-collage .pc { box-shadow: var(--raise); }
 .onb-dots { padding: 4px 6px; border-radius: 99px; box-shadow: var(--inset-sm); }
 .onb-dots i { background: var(--sand); }
 .onb-dots i.on { background: var(--accent); }
@@ -659,7 +680,9 @@ html[data-theme="dark"] .range::-webkit-slider-thumb { background: var(--knob); 
 html[data-theme="dark"] .range::-moz-range-thumb { background: var(--knob); }
 html[data-theme="dark"] .status-dot.on { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
 /* Garment photos are shot on white: keep them on a soft light card, a touch dimmed so they don't glare. */
-html[data-theme="dark"] .onb-collage .pc, html[data-theme="dark"] .why-thumb { background: #e4e5e9; }
+html[data-theme="dark"] .why-thumb { background: #e4e5e9; }
+html[data-theme="dark"] .onb-collage .pc img { filter: brightness(.94) drop-shadow(0 16px 16px rgba(0, 0, 0, .45)) drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); }
+html[data-theme="dark"] .onb-brand .logo-img { filter: invert(1) drop-shadow(0 2px 8px rgba(0, 0, 0, .5)); }
 html[data-theme="dark"] .gcard .ph .art.photo img, html[data-theme="dark"] .board .tile .art.photo img,
 html[data-theme="dark"] .piece .th img, html[data-theme="dark"] .alt .th img, html[data-theme="dark"] .bar-row .th img,
 html[data-theme="dark"] .review-photo img, html[data-theme="dark"] .queue img { filter: brightness(.93); }

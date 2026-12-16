@@ -10,14 +10,15 @@ import { useAuth } from '../store/auth';
 import { AccountSheet } from '../components/AccountSheet';
 import { useTilt } from '../lib/tilt';
 
-// Collage de l'accueil : uniquement de vraies photos produit, détourées sur fond blanc.
-// z = profondeur de parallaxe (px de déplacement max quand on incline le téléphone).
-type CollagePiece = { img: string; alt: string; x: string; y: number; w: number; ar: number; r: number; d: number; z: number };
+// Collage de l'accueil : les vraies photos, détourées (fond retiré), posées en vrac comme une tenue qu'on prépare.
+// x / y = position, w = largeur en % du collage, r = rotation, z = profondeur de parallaxe (px max quand on incline le téléphone).
+// L'ordre du tableau est l'ordre d'empilement : le dernier est au premier plan.
+type CollagePiece = { img: string; thumb: string; alt: string; x: string; y: number; w: number; ar: number; r: number; d: number; z: number };
 const COLLAGE: CollagePiece[] = [
-  { img: '/onboarding/pull-torsade-bleu.webp', alt: 'Pull bleu en maille torsadée', x: '3%', y: 6, w: 46, ar: 0.95, r: -4, d: 0, z: 12 },
-  { img: '/onboarding/jean-large-delave.webp', alt: 'Jean large délavé', x: '58%', y: 0, w: 36, ar: 0.62, r: 3, d: 0.08, z: 8 },
-  { img: '/onboarding/pull-maille-moutarde.webp', alt: 'Pull moutarde en grosse maille', x: '5%', y: 170, w: 36, ar: 0.95, r: 4, d: 0.16, z: 16 },
-  { img: '/onboarding/sneaker-blanche-noire.webp', alt: 'Sneaker blanche et noire à motif dessiné', x: '40%', y: 200, w: 56, ar: 1.8, r: -3, d: 0.24, z: 20 },
+  { img: '/onboarding/jean-large-delave-detoure.webp', thumb: '/onboarding/jean-large-delave.webp', alt: 'Jean large délavé', x: '66%', y: 0, w: 26, ar: 193 / 440, r: 7, d: 0.06, z: 11 },
+  { img: '/onboarding/pull-maille-moutarde-detoure.webp', thumb: '/onboarding/pull-maille-moutarde.webp', alt: 'Pull moutarde en grosse maille', x: '47%', y: 118, w: 37, ar: 370 / 440, r: 9, d: 0.12, z: 7 },
+  { img: '/onboarding/pull-torsade-bleu-detoure.webp', thumb: '/onboarding/pull-torsade-bleu.webp', alt: 'Pull bleu en maille torsadée', x: '4%', y: 12, w: 46, ar: 395 / 440, r: -8, d: 0, z: 16 },
+  { img: '/onboarding/sneaker-blanche-noire-detoure.webp', thumb: '/onboarding/sneaker-blanche-noire.webp', alt: 'Sneaker blanche et noire à motif dessiné', x: '7%', y: 226, w: 52, ar: 440 / 219, r: -8, d: 0.2, z: 24 },
 ];
 
 export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
@@ -39,25 +40,31 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
     <div className="onb" role="dialog" aria-label="Bienvenue sur VESTY">
       <div className="screen" key={step}>
         <header className="topbar">
-          {step > 0 ? <button className="back" onClick={() => setStep(step - 1)}><ChevronLeft size={22} /> Retour</button> : <Logo />}
+          {step > 0 ? <button className="back" onClick={() => setStep(step - 1)}><ChevronLeft size={22} /> Retour</button> : <span />}
           <div className="onb-dots" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} className={cx(i === step && 'on')} />)}</div>
         </header>
 
         {step === 0 && (
           <div className="onb-hero">
+            <div className="onb-brand">
+              <Logo height={50} />
+              <span>ton dressing · ton style</span>
+            </div>
             <div className="onb-collage" aria-hidden="true" ref={collageRef}>
+              <div className="onb-halo" style={{ '--z': 4 } as CSSProperties} />
               {COLLAGE.map((p, i) => (
-                <div key={i} className="pc pc-photo" style={{ left: p.x, top: p.y, width: `${p.w}%`, aspectRatio: String(p.ar), rotate: `${p.r}deg`, animationDelay: `${p.d}s`, '--z': p.z } as CSSProperties}>
+                <div key={i} className="pc" style={{ left: p.x, top: p.y, width: `${p.w}%`, aspectRatio: String(p.ar), rotate: `${p.r}deg`, animationDelay: `${p.d}s`, '--z': p.z, '--f': `${i * -1.3}s` } as CSSProperties}>
                   <img src={p.img} alt={p.alt} decoding="async" />
                 </div>
               ))}
+              <span className="onb-note" style={{ '--z': 30 } as CSSProperties}><Sun size={13} /> 14° · tenue du jour</span>
             </div>
-            <h1 className="h1" style={{ fontSize: 44 }}>Ton dressing,<br /><span className="serif-i">ton styliste</span> personnel.</h1>
-            <p className="lead">Scanne les vêtements que tu possèdes déjà. Chaque matin, VESTY compose ta tenue avec tes propres pièces.</p>
+            <h1 className="h1 onb-title">Tes vêtements,<br /><em>tes plus belles tenues.</em></h1>
+            <p className="lead">Photographie ce que tu as déjà. Chaque matin, VESTY t’aide à composer une tenue avec tes propres pièces.</p>
             <div className="onb-foot">
               <button className="btn btn-primary btn-block" onClick={() => setStep(1)}>Commencer <ArrowRight size={18} /></button>
               {accounts && <button className="btn btn-ghost btn-block" onClick={() => setLoginOpen(true)}>J’ai déjà un compte · Se connecter</button>}
-              <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>Ton dressing, ton style, des possibilités infinies.</p>
+              <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>Rien à acheter : tout part de ce que tu as dans ton placard.</p>
             </div>
           </div>
         )}
@@ -74,8 +81,8 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
                 <b>Ta tenue du jour</b>
               </div>
               <div className="why-demo-row">
-                {COLLAGE.filter((_, i) => i !== 2).map((p, i) => (
-                  <div key={i} className="why-thumb"><img src={p.img} alt={p.alt} decoding="async" /></div>
+                {[COLLAGE[2], COLLAGE[0], COLLAGE[3]].map((p, i) => (
+                  <div key={i} className="why-thumb"><img src={p.thumb} alt={p.alt} decoding="async" /></div>
                 ))}
               </div>
             </div>
