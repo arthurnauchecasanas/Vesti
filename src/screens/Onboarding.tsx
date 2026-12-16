@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react';
-import { ScanLine, Sparkles, Heart, ChevronLeft, Shirt, ArrowRight } from 'lucide-react';
+import { ScanLine, Sparkles, Heart, ChevronLeft, Shirt, ArrowRight, Sun, BarChart3 } from 'lucide-react';
 import { useVesti } from '../store/store';
 import { STYLES } from '../domain/catalog';
 import type { StyleTag } from '../domain/types';
@@ -63,23 +63,39 @@ export function Onboarding({ onDone }: { onDone: (t: Tab) => void }) {
         )}
 
         {step === 1 && (
-          <div className="onb-hero">
-            <h1 className="h1">Comment ça marche</h1>
-            <div style={{ display: 'grid', gap: 12, margin: '24px 0 0' }}>
+          <div className="onb-hero onb-why">
+            <p className="eyebrow">À quoi sert VESTY ?</p>
+            <h1 className="h1">Fini le « je n’ai <span className="serif-i">rien</span> à me mettre ».</h1>
+            <p className="lead">VESTY transforme les vêtements que tu as déjà en tenues prêtes à porter, chaque matin.</p>
+
+            <div className="why-demo" aria-label="Exemple : trois pièces de ton dressing deviennent la tenue du jour">
+              <div className="why-demo-head">
+                <span><Sun size={14} /> 14°C · Ensoleillé</span>
+                <b>Ta tenue du jour</b>
+              </div>
+              <div className="why-demo-row">
+                {COLLAGE.filter((_, i) => i !== 2).map((p, i) => (
+                  <div key={i} className="why-thumb"><img src={p.img} alt={p.alt} decoding="async" /></div>
+                ))}
+              </div>
+            </div>
+
+            <ol className="why-steps">
               {[
-                [ScanLine, 'Scanne tes vêtements', 'Une photo suffit : type, couleur, matière et style sont reconnus.'],
-                [Sparkles, 'Reçois ton look du jour', 'Des tenues composées uniquement avec ce que tu possèdes, selon la météo.'],
-                [Heart, 'Affine tes goûts', 'Aime, sauvegarde, remplace une pièce : VESTY apprend de toi.'],
+                [ScanLine, 'Photographie tes vêtements', 'Type, couleur et matière reconnus tout seuls.'],
+                [Sparkles, 'Reçois ta tenue du jour', 'Avec tes pièces, selon la météo et ton style.'],
+                [Heart, 'VESTY apprend tes goûts', 'Aime ou remplace une pièce : les looks s’affinent.'],
+                [BarChart3, 'Redécouvre ton dressing', 'Ce que tu portes vraiment, ce que tu oublies.'],
               ].map(([Icon, t, d], i) => {
                 const I = Icon as typeof ScanLine;
                 return (
-                  <div key={i} className="choice" style={{ animation: `rise .5s ${i * 0.08}s var(--ease) both` }}>
-                    <span className="ic"><I size={20} /></span><span><b>{t as string}</b><span>{d as string}</span></span>
-                  </div>
+                  <li key={i} style={{ animation: `rise .5s ${0.1 + i * 0.07}s var(--ease) both` }}>
+                    <span className="ic"><I size={18} /></span><span><b>{t as string}</b><span>{d as string}</span></span>
+                  </li>
                 );
               })}
-            </div>
-            <div className="onb-foot"><button className="btn btn-primary btn-block" onClick={() => setStep(2)}>Continuer</button></div>
+            </ol>
+            <div className="onb-foot"><button className="btn btn-primary btn-block" onClick={() => setStep(2)}>J’ai compris, continuer <ArrowRight size={18} /></button></div>
           </div>
         )}
 
