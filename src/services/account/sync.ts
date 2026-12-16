@@ -1,5 +1,5 @@
 /**
- * Keeps a signed-in account's wardrobe in sync with the server.
+ * Keeps a signed-in account's wardrobe in sync with Supabase.
  * Photos travel separately (one request each, keyed by their SHA-256) so the state itself stays small
  * and a photo is uploaded only once. In the saved state a photo (garment photos and the profile photo)
  * is replaced by "vph:<sha256>".
@@ -58,7 +58,7 @@ export async function pack(state: AppState): Promise<{ state: AppState; photos: 
 }
 
 /** Puts the photos back, reusing those already on the device and downloading the rest. */
-export async function unpack(token: string, state: AppState, onDevice: AppState | null): Promise<AppState> {
+export async function unpack(userId: string, state: AppState, onDevice: AppState | null): Promise<AppState> {
   const known = new Map<string, string>();
   if (onDevice) for (const [h, v] of (await pack(onDevice)).photos) known.set(h, v);
   const wardrobe = await Promise.all(state.wardrobe.map(async (g) => {
@@ -68,7 +68,7 @@ export async function unpack(token: string, state: AppState, onDevice: AppState 
       if (!v?.startsWith(REF)) continue;
       const h = v.slice(REF.length);
       let data = known.get(h);
-      if (!data) data = await api.getPhoto(token, h).catch(() => undefined);
+      if (!data) data = await api.getPhoto(userId, h).catch(() => undefined);
       if (data) known.set(h, data);
       out[f] = data; // a photo that cannot be fetched falls back to the illustration
     }
@@ -78,21 +78,21 @@ export async function unpack(token: string, state: AppState, onDevice: AppState 
   const av = profile?.avatar;
   if (av?.startsWith(REF)) {
     const h = av.slice(REF.length);
-    const data = known.get(h) ?? await api.getPhoto(token, h).catch(() => undefined);
+    const data = known.get(h) ?? await api.getPhoto(userId, h).catch(() => undefined);
     profile = { ...profile, avatar: data }; // unreachable photo: back to the initial letter
   }
   return { ...state, profile, wardrobe };
 }
 
 /** Uploads the missing photos, then the state. Returns the hashes now known to be on the server. */
-export async function push(token: string, state: AppState, updatedAt: string, uploaded: string[]): Promise<string[]> {
+export async function push(userId: string, state: AppState, updatedAt: string, uploaded: string[]): Promise<string[]> {
   const packed = await pack(state);
   const done = new Set(uploaded);
   for (const [h, data] of packed.photos) {
     if (done.has(h)) continue;
-    await api.putPhoto(token, h, data);
+    await api.putPhoto(userId, h, data);
     done.add(h);
   }
-  await api.putState(token, packed.state, updatedAt);
+  await api.putState(packed.state, updatedAt);
   return [...done].filter((h) => packed.photos.has(h));
 }

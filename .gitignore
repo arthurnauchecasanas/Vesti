@@ -4,6 +4,7 @@ dist-artifact
 dist-test
 .env
 .env.*
+!.env.example
 *.log
 *.tsbuildinfo
 data

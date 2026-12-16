@@ -9,7 +9,9 @@ Slogan : *Ton dressing, ton style, des possibilités infinies.*
 npm install
 npm run dev              # http://localhost:5173 (ouvre-le sur ton téléphone via l'IP locale)
 npm run build            # le site web → dist/
-npm start                # sert le site + l'IA sur http://localhost:8787 (PORT pour changer)
+npm start                # sert le site (dist/) sur http://localhost:8787 (PORT pour changer)
+npm test                 # série + schéma de la base (migrations et règles d'accès, sur un Postgres en mémoire)
+npm run build:functions  # régénère supabase/functions/ depuis supabase/src/
 npm run build:artifact   # un seul fichier HTML autonome → dist-artifact/index.html
 ```
 
@@ -18,21 +20,28 @@ npm run build:artifact   # un seul fichier HTML autonome → dist-artifact/index
 La version site web est une vraie app installable : icône sur l'écran d'accueil (« Ajouter à l'écran d'accueil »),
 plein écran, appareil photo qui s'ouvre directement, météo réelle de ta position, et fonctionne hors connexion.
 
-**Option A : site + IA Claude (recommandé).** Un seul service Node sert le site et l'API, la clé reste sur le serveur.
-Sur Render, Railway ou Fly.io : nouveau service depuis ce dossier (le `Dockerfile` suffit), variable
-`ANTHROPIC_API_KEY=sk-ant-...`, c'est tout. Le site détecte tout seul que l'IA est disponible (`/health`).
-Sans Docker : commande de build `npm install && npm run build`, commande de démarrage `npm start`.
+Le site est **100 % statique** (`dist/`) : n'importe quel hébergeur statique convient (Cloudflare Pages, Render, GitHub Pages, ou
+ton propre serveur nginx). Commande de build `npm run build`, dossier `dist`. Les comptes, les données, les photos et l'IA sont sur **Supabase**.
 
-**Option Netlify (site + IA, depuis GitHub).** Pour économiser les crédits, un push ne déploie que si le message du commit contient `[deploy]` (règle `ignore` de `netlify.toml`) ; sinon Netlify annule le build sans rien consommer. `netlify.toml` est prêt : build `npm run build`, publication `dist/`,
-et l'API (`/api/ai/*`, `/health`) tourne en Netlify Function (`netlify/functions/api.mts`, même code que `server/app.ts`).
-Dans Netlify : importer le dépôt, ajouter `ANTHROPIC_API_KEY` (et éventuellement `VESTI_MODEL`) dans les variables d'environnement.
-Attention : une fonction Netlify est coupée après 10 s par défaut (26 s sur demande en plan Pro) ; si la génération de tenues
-dépasse ce délai, choisis un modèle plus rapide via `VESTI_MODEL`.
+Variables à régler chez l'hébergeur **avant le build** (Vite les inscrit dans le site, il faut donc rebuilder après un changement) :
+`VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` (voir `.env.example`). Sans elles, l'app reste en mode invité.
 
-**Option B : site seul, sans IA, en 1 minute.** Glisse le dossier `dist/` sur https://app.netlify.com/drop
-(ou Vercel / GitHub Pages). Tout marche avec le moteur local de tenues ; la reconnaissance photo par Claude est désactivée.
+### Mettre en place Supabase
 
-Dans les deux cas il faut du HTTPS (fourni par ces hébergeurs) pour la caméra, la géolocalisation et l'installation.
+1. **Base** : SQL Editor > New query, coller `supabase/migrations/20261216180000_vesty_accounts.sql`, Run (une seule fois).
+2. **Fonctions** : Edge Functions > Deploy a new function > Via editor, créer `ai` et `delete-account` avec le contenu de
+   `supabase/functions/<nom>/index.ts`, et désactiver « Verify JWT » (elles vérifient elles-mêmes l'utilisateur).
+   Ou avec la CLI : `npx supabase functions deploy`.
+3. **IA** : Edge Functions > Secrets, ajouter `ANTHROPIC_API_KEY`. Facultatif : `VESTI_MODEL`, `VESTI_AI_PER_DAY`
+   (appels par jour, par utilisateur et par type, 60 par défaut), `VESTI_AI_GLOBAL_PER_DAY` (tous utilisateurs, 500 par défaut).
+4. **Authentication > URL Configuration** : Site URL = adresse du site ; ajouter cette adresse (et `http://localhost:5173/`) aux Redirect URLs.
+5. **Authentication > Sign In / Providers > Email** : longueur minimale du mot de passe = 8.
+6. **Authentication > Emails > SMTP** : brancher un service d'envoi. L'envoi intégré à Supabase est réservé aux essais.
+7. **Advisors > Security** : vérifier qu'aucune alerte ne concerne les tables de VESTY.
+
+Ne jamais mettre une clé `secret` / `service_role` dans une variable `VITE_`, dans le dépôt ou dans le site.
+
+Il faut du HTTPS (fourni par ces hébergeurs) pour la caméra, la géolocalisation et l'installation.
 
 ## Stack
 
@@ -41,7 +50,7 @@ Dans les deux cas il faut du HTTPS (fourni par ces hébergeurs) pour la caméra,
   ce qui donne accès à l'appareil photo natif sans réécrire l'interface.
 - **CSS maison** (design tokens dans `src/styles/global.css`), icônes `lucide-react`.
 - Polices Google Fonts : Bodoni Moda (logo), Instrument Serif (titres), Manrope (interface).
-- **Serveur IA** optionnel : Hono + SDK Anthropic (`server/index.ts`).
+- **Supabase** : Auth (e-mail + mot de passe), Postgres avec Row Level Security, Storage privé, Edge Functions (IA).
 
 ## Architecture
 
@@ -53,19 +62,21 @@ src/
   services/
     ai/          couche IA : interface StylistAI, prompts, schémas JSON, validation
       claudeArtifact.ts  Claude via claude.ai (aucune clé)
-      claudeHttp.ts      Claude via ton serveur (clé côté serveur)
+      claudeSupabase.ts  Claude via la fonction Edge "ai" (clé côté serveur, utilisateurs connectés)
       validate.ts        n'accepte QUE des identifiants présents dans le dressing
     stylist/     moteur local (règles d'harmonie, météo, goûts appris), sans IA
-    storage/     Repository (localStorage aujourd'hui, Supabase/Firebase demain)
+    supabase.ts  client Supabase (URL + clé publique)
+    account/     comptes et synchronisation (état + photos)
+    storage/     copie sur l'appareil (localStorage) : l'app marche hors connexion
     weather/     Open-Meteo (gratuit, sans clé) + préréglages de démo
     image.ts     compression des photos, estimation de la couleur
   components/    TabBar, OutfitBoard (composition flat-lay), GarmentArt (illustrations SVG), formulaires…
   screens/       Onboarding, Accueil, Dressing, Scanner, Tenue, Messages, Profil (avec les statistiques), Paramètres
-server/app.ts    API /api/ai/recognize et /api/ai/outfits (Hono)
-server/auth.ts   comptes : /api/auth/* (inscription, connexion) et /api/account/* (dressing sauvegardé)
-server/kv.ts     stockage des comptes : Netlify Blobs, ou fichiers sur le serveur Node
-server/index.ts  serveur Node (site + API)
-netlify/         fonction Netlify qui expose server/app.ts
+supabase/
+  migrations/    schéma, règles d'accès (RLS), bucket des photos, amis, messages, filtre de gros mots
+  src/           sources des fonctions Edge, regroupées dans functions/ par npm run build:functions
+  tests/         tests du schéma et des règles d'accès
+server/index.ts  petit serveur Node qui sert dist/ (facultatif)
 ```
 
 ### Règle absolue : jamais de vêtement inventé
@@ -106,17 +117,17 @@ elle n'est même pas envoyée) ou **visible par mes amis**, et partage de la sé
 | Besoin | Quoi faire | Statut v0.1 |
 | --- | --- | --- |
 | Claude dans l'aperçu claude.ai | Rien : l'app utilise `claude.use("sample")` et demande l'accord de l'utilisateur au premier appel | Prêt |
-| Claude sur le site web | Clé **`ANTHROPIC_API_KEY`** sur le serveur (`npm start`). Si l'API est sur un autre domaine que le site : build avec **`VITE_VESTI_API_URL=https://ton-serveur`** | Prêt, à déployer |
-| Modèle | `VESTI_MODEL` (défaut `claude-opus-5-5`) ; fallback automatique côté serveur si le modèle refuse | Prêt |
+| Claude sur le site web | Fonction Edge `ai` + secret **`ANTHROPIC_API_KEY`** dans Supabase. Réservé aux utilisateurs connectés, avec limites d'appels | Prêt, à déployer |
+| Modèle | Secret `VESTI_MODEL` (défaut `claude-opus-5-5`) ; fallback automatique côté serveur si le modèle refuse | Prêt |
 | Météo réelle | Aucune clé (Open-Meteo). Nécessite la géolocalisation, donc l'app servie sur son propre domaine en HTTPS | Prêt hors aperçu |
-| Comptes utilisateurs + photos dans le cloud | Rien à configurer. Création de compte et connexion par e-mail + mot de passe (`server/auth.ts`), mots de passe hachés (scrypt), sessions par jeton. Stockage : **Netlify Blobs** sur Netlify (inclus, automatique), fichiers dans `VESTI_DATA_DIR` (défaut `./data`) sur le serveur Node. Sans compte, l'app reste en mode invité (données sur l'appareil). Pas encore de « mot de passe oublié » (il faudrait un service d'envoi d'e-mails) | Prêt |
+| Comptes utilisateurs + photos dans le cloud | Voir « Mettre en place Supabase ». Inscription, connexion, mot de passe oublié, suppression du compte. Sans compte, l'app reste en mode invité (données sur l'appareil) | Prêt, à déployer |
 | Détourage des photos | v0.1 : détourage local (`services/cutout.ts`) : contour du vêtement fourni par Claude puis affiné sur les couleurs (tout fond) ; sinon fond uni par remplissage, ou segmentation des couleurs (fond chargé, moins précis). Pour un détourage pro sur tous les fonds dans l'app installée : modèle de segmentation (ex. U2-Net via onnxruntime-web) ou service type remove.bg / Photoroom. Le fond blanc n'est jamais appliqué automatiquement : bouton manuel, avec retour à la photo d'origine | Manuel, modèle pro en v2 |
-| Sécurité du serveur | `VESTI_ALLOWED_ORIGIN`, et un jeton utilisateur (le client sait déjà envoyer `Authorization: Bearer`) | À faire avec les comptes |
 
 ## Limites connues de la v0.1
 
 - En mode invité, les données restent sur l'appareil (localStorage). Beaucoup de photos peuvent remplir le stockage : l'app prévient.
 - Avec un compte, la dernière modification gagne : si deux appareils modifient le dressing hors connexion en même temps, le dernier envoyé l'emporte.
-- Pas de réinitialisation du mot de passe par e-mail pour l'instant.
+- Une photo remplacée ou supprimée reste dans le stockage privé du compte jusqu'à la suppression du compte.
+- Les comptes créés avant Supabase (Netlify Blobs) ne sont pas transférés : il faut recréer un compte. Si l'ancien dressing est encore sur l'appareil et que l'adresse est la même, il est repris automatiquement.
 - Dans l'aperçu claude.ai, la caméra s'ouvre via le sélecteur de fichiers (photo ou galerie).
 - Sans Claude, le scanner estime seulement la couleur ; type, matière et style sont à compléter à la main.

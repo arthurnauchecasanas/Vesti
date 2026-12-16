@@ -1,5 +1,5 @@
-# Déploiement Netlify : site statique (dist/) + API IA en Netlify Function.
-# La clé ANTHROPIC_API_KEY se règle dans Netlify (Site configuration > Environment variables), jamais ici.
+# Déploiement Netlify (facultatif) : site statique (dist/) uniquement, les données et l'IA sont sur Supabase.
+# Variables de build à régler dans l'hébergeur : VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY (voir .env.example).
 [build]
   command = "npm run build"
   publish = "dist"
@@ -11,9 +11,6 @@
 [build.environment]
   NODE_VERSION = "22"
 
-[functions]
-  node_bundler = "esbuild"
-
 # Le service worker ne doit pas rester en cache, sinon les mises à jour n'arrivent pas.
 [[headers]]
   for = "/sw.js"
@@ -21,7 +18,6 @@
     Cache-Control = "no-cache"
 
 # Application monopage : toute URL inconnue renvoie index.html.
-# (Les routes /api/* et /health sont prises par la fonction avant cette règle.)
 [[redirects]]
   from = "/*"
   to = "/index.html"

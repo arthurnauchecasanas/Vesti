@@ -12,5 +12,5 @@
     "noUnusedLocals": true,
     "types": ["node"]
   },
-  "include": ["src", "server", "netlify", "vite.config.ts"]
+  "include": ["src", "server", "supabase/src", "supabase/tests", "vite.config.ts"]
 }

@@ -170,7 +170,6 @@ const VestiContext = createContext<Ctx | null>(null);
 
 export function VestiProvider({ children, account, onExpired }: { children: ReactNode; account?: Session | null; onExpired?: () => void }) {
   const userId = account?.user.id;
-  const token = account?.token;
   const [repo] = useState(() => new LocalRepository(userId ? accountKey(userId) : undefined));
   const [state, dispatch] = useReducer(root, undefined, () => { const saved = repo.load(); return saved ? migrate(saved) : initial(); });
   const [ai, setAi] = useState<StylistAI | null>(null);
@@ -190,7 +189,7 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
   onExpiredRef.current = onExpired;
 
   const runPush = useCallback(async (): Promise<boolean> => {
-    if (!userId || !token) return true;
+    if (!userId) return true;
     if (pushing.current) await pushing.current;
     const meta = loadMeta(userId);
     if (meta.synced) { setSync('saved'); return true; }
@@ -198,7 +197,7 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
     const job = (async () => {
       try {
         const sent = stateRef.current;
-        const uploaded = await push(token, sent, meta.updatedAt ?? new Date().toISOString(), meta.uploaded);
+        const uploaded = await push(userId, sent, meta.updatedAt ?? new Date().toISOString(), meta.uploaded);
         const now = loadMeta(userId);
         // Only mark synced if nothing changed while uploading.
         saveMeta(userId, { ...now, uploaded, synced: stateRef.current === sent ? true : now.synced });
@@ -212,7 +211,7 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
     })();
     pushing.current = job;
     try { return await job; } finally { pushing.current = null; }
-  }, [userId, token]);
+  }, [userId]);
 
   const schedulePush = useCallback((delay = 1500) => {
     clearTimeout(pushTimer.current);
@@ -233,14 +232,14 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
 
   // On open: send what is pending, or take the server copy if another device saved something newer.
   useEffect(() => {
-    if (!userId || !token) return;
+    if (!userId) return;
     let alive = true;
     const meta = loadMeta(userId);
     if (!meta.synced) schedulePush(300);
-    else api.getState(token).then(async (remote) => {
+    else api.getState().then(async (remote) => {
       const now = loadMeta(userId);
       if (!alive || !remote.state || !remote.updatedAt || !now.synced || (now.updatedAt && remote.updatedAt <= now.updatedAt)) return;
-      const next = await unpack(token, remote.state, stateRef.current);
+      const next = await unpack(userId, remote.state, stateRef.current);
       if (!alive || !loadMeta(userId).synced) return;
       quietState.current = next;
       saveMeta(userId, { ...loadMeta(userId), updatedAt: remote.updatedAt, synced: true });
@@ -251,7 +250,7 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
     const online = () => { if (!loadMeta(userId).synced) schedulePush(300); };
     window.addEventListener('online', online);
     return () => { alive = false; window.removeEventListener('online', online); clearTimeout(pushTimer.current); };
-  }, [userId, token, schedulePush]);
+  }, [userId, schedulePush]);
 
   // Series: opening the app is enough to count the day (the launch animation plays on its own, see StreakLaunch).
   // Also when the app comes back to the foreground on a new day, and right after onboarding.
@@ -269,9 +268,9 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
 
   useEffect(() => {
     let alive = true;
-    resolveAI().then((p) => { if (alive) { setAi(p); setAiReady(true); } });
+    resolveAI(!!userId).then((p) => { if (alive) { setAi(p); setAiReady(true); } });
     return () => { alive = false; };
-  }, []);
+  }, [userId]);
 
   const toast = useCallback((text: string, tone: Toast['tone'] = 'info') => {
     const id = Date.now() + Math.random();

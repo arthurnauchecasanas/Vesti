@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { VestiProvider, useVesti } from './store/store';
 import { AuthProvider, useAuth } from './store/auth';
+import { AccountSheet } from './components/AccountSheet';
 import { TabBar, type Tab } from './components/TabBar';
 import { NavContext, OverlayContext } from './lib/nav';
 import { Home } from './screens/Home';
@@ -27,7 +28,8 @@ const TAB_HASH: Record<Tab, string> = { home: 'accueil', wardrobe: 'dressing', s
 const fromHash = (): Tab => location.hash === '#statistiques' ? 'profile' : (Object.entries(TAB_HASH).find(([, h]) => `#${h}` === location.hash)?.[0] as Tab) ?? 'home';
 
 function Shell() {
-  const { state, toasts } = useVesti();
+  const { state, toasts, toast } = useVesti();
+  const { recovering, endRecovery, notice, clearNotice } = useAuth();
   const friends = useFriends();
   const chat = useChat();
   const [tab, setTab] = useState<Tab>(fromHash);
@@ -37,6 +39,9 @@ function Shell() {
   const [stats, setStats] = useState(() => location.hash === '#statistiques');
   const [savedOpen, setSavedOpen] = useState(false);
   const [launching, setLaunching] = useState(false);
+
+  // A link from an e-mail (confirmation, forgotten password) that did not work.
+  useEffect(() => { if (notice) { toast(notice, 'error'); clearNotice(); } }, [notice, toast, clearNotice]);
 
   // Theme follows the favourite colour chosen in Profile (explicit choice first, else the first favourite).
   const themeHex = themeChoice(state).hex;
@@ -87,6 +92,7 @@ function Shell() {
           {!state.onboarded && <Onboarding onDone={(t) => nav.go(t)} />}
           {friends.sheet.open && state.onboarded && <FriendsSheet key={friends.sheet.friendId ?? friends.sheet.code ?? 'friends'} />}
           <StreakLaunch onActive={setLaunching} />
+          {recovering && <AccountSheet mode="newPassword" onClose={endRecovery} onDone={() => toast('Mot de passe modifié')} />}
           <div className="toasts" aria-live="polite">
             {toasts.map((t) => <div key={t.id} className={cx('toast', t.tone === 'error' && 'error')}>{t.text}</div>)}
           </div>

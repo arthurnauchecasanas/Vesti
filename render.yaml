@@ -1,4 +1,4 @@
-# Déploiement en un clic sur Render (Blueprint) : site + IA dans un seul service.
+# Déploiement en un clic sur Render (Blueprint) : le site ; données et IA sur Supabase.
 services:
   - type: web
     name: vesti
@@ -8,7 +8,9 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
-      - key: ANTHROPIC_API_KEY
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
         sync: false
       - key: NODE_VERSION
         value: "22"

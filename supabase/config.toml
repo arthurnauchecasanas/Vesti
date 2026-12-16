@@ -1,0 +1,8 @@
+project_id = "eekzwjwyvalnzjmaqlrd"
+
+# The functions check the user's token themselves, with Supabase Auth (see supabase/src/http.ts).
+[functions.ai]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false

@@ -3,13 +3,13 @@
  * Every call goes through a Postgres function that checks the signed-in user (auth.uid()),
  * so the app never reads the tables directly and cannot see anyone else's friends.
  *
- * Configuration: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY at build time, and the signed-in user's
- * access token, given by setFriendsAuth() once Supabase Auth is wired into the app.
+ * Configuration: VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY at build time, and the signed-in user's
+ * access token, given by setFriendsAuth() from the Supabase Auth client (src/services/supabase.ts).
  */
 import type { BlockedPerson, FriendShare, FriendsBackend, FriendsData, SendResult } from './types';
 
 const URL_ = ((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '').replace(/\/$/, '');
-const ANON = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '';
+const ANON = ((import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined)?.trim() ?? '';
 
 let getToken: (() => string | null | Promise<string | null>) | null = null;
 /** Gives the friends service the Supabase access token of the signed-in user (null when signed out). */

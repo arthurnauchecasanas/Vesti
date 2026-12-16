@@ -212,7 +212,7 @@ export function Settings({ onClose, initial }: { onClose: () => void; initial?: 
             </div>
             <div className="list-row"><span className="grow"><b>Ce que VESTY a appris</b><br /><span className="muted small">{describeTaste(state.taste, state.wardrobe)}</span></span></div>
           </div>
-          {!ai && aiReady && <div className="config"><KeyRound size={14} style={{ verticalAlign: -2 }} /> Pour activer Claude : ajoute la clé de l’IA dans les réglages du serveur, puis redéploie (voir README).</div>}
+          {!ai && aiReady && <div className="config"><KeyRound size={14} style={{ verticalAlign: -2 }} /> {auth.available && !auth.session ? 'Connecte-toi à ton compte pour utiliser Claude.' : <>Pour activer Claude : déploie la fonction <code>ai</code> et ajoute le secret <code>ANTHROPIC_API_KEY</code> dans Supabase (voir README).</>}</div>}
         </section>}
         {section === 'account' && <section className="settings-body">
           <div className="list">
@@ -225,7 +225,7 @@ export function Settings({ onClose, initial }: { onClose: () => void; initial?: 
               <button className="list-row" onClick={() => setSheet('signup')}><UserPlus size={18} /><span className="grow"><b>Créer un compte</b></span></button>
               <button className="list-row" onClick={() => setSheet('login')}><LogIn size={18} /><span className="grow">Se connecter</span></button>
             </>) : (
-              <div className="list-row"><Cpu size={18} /><span className="grow"><b>Profil local</b><br /><span className="muted small">{auth.available === null ? 'Vérification des comptes…' : 'Tes données restent sur cet appareil. Les comptes ne sont pas disponibles sur cette version.'}</span></span></div>
+              <div className="list-row"><Cpu size={18} /><span className="grow"><b>Profil local</b><br /><span className="muted small">Tes données restent sur cet appareil. Les comptes ne sont pas disponibles sur cette version.</span></span></div>
             )}
           </div>
           {confirmLogout && (
