@@ -6,7 +6,7 @@ const bad = [
   'merde', 'MERDE !', 'Putain', 'fdp', 'ntm', 'tg', 'ta gueule', 'nique ta mère', 'enculé', 'Connard', 'connnnard', 'salope',
   'fuck', 'f*ck', 'f**k', 'fuuuuck', 'FuCk', 'f u c k', 'f.u.c.k', 'sh1t', 'sh!t', '@sshole', 'b1tch', 'wtf', 'stfu', 'motherfucker', 'fuckboy',
   'p.u.t.e', 'm e r d e', 'm-e-r-d-e', 'p0rn', 'mierda', 'hdp', 'cazzo', 'vaffanculo', 'scheiße', 'Scheisse', 'caralho', 'vtnc', 'kurwa', 'blyat',
-  'сука', 'блять', 'شرموطة', '傻逼', 'amk', 'siktir', 'zebi', 'chutiya', 'emmerder', 'putes', 'bites', 'pd', 'kys', 'va te faire voir',
+  'сука', 'блять', 'شرموطة', '傻逼', 'amk', 'siktir', 'zebi', 'chutiya', 'emmerder', 'putes', 'bites', 'pd', 'kys', 'va te faire voir', 'tana', 'slp', 'frmtg', 'frtg', 'ntm', 'NTM', 'n.t.m', 'sale tana', 't une slp', 'fmtg', 'ftg', 'nqtm', 'tchoin', 'ferme ta gueule', 'fdppp', 'ptn', 'mrd',
 ];
 const ok = [
   'Bonjour !', 'Tu as vu ma veste ?', 'La classe', 'Je passe demain', 'une salopette en jean', 'ma tasse de thé', 'un cône', 'une technique',

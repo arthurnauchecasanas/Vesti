@@ -19,7 +19,10 @@ export const WORDS = [
   'pouffiasse', 'poufiasse', 'encule', 'enculer', 'enculé', 'enfoire', 'batard', 'merde', 'merdeux', 'merdique', 'chier', 'bite', 'couille', 'couilles',
   'couillon', 'nique', 'niquer', 'niker', 'pede', 'pd', 'tapette', 'gouine', 'bougnoule', 'negre', 'youpin', 'bordel',
   'branleur', 'branler', 'foutre', 'tamere', 'tarace', 'zebi', 'zob', 'teub', 'schneck', 'bouffon', 'abruti', 'debile', 'cretin',
-  'fdp', 'ntm', 'tg', 'ftg', 'vtff', 'ptn', 'tpd', 'nsm', 'jtnk', 
+  'fdp', 'fdpp', 'ntm', 'nntm', 'ntmm', 'nktm', 'nqtm', 'ntkm', 'tg', 'tgl', 'ftg', 'ftgl', 'fmtg', 'frmtg', 'frtg', 'fermtg', 'vtf', 'vtff',
+  'ptn', 'ptin', 'pttn', 'ptain', 'tpd', 'nsm', 'jtnk', 'slp', 'slpe', 'salop', 'tana', 'tanas', 'tchoin', 'tchoins', 'tepu', 'tainpu', 'deumer',
+  'mrd', 'mrde', 'chienne', 'grognasse', 'garce', 'suceur', 'suceuse', 'zgeg', 'zguegue', 'chibre', 'nichon', 'nichons',
+  'foufoune', 'boloss', 'bolosse', 'batar', 'btrd', 'encule', 'nculé', 'enc', 'encl', 'fils2p', 'fdpute',
   // anglais
   'fuck', 'fucker', 'fucking', 'shit', 'ass', 'arse', 'asshole', 'bitch', 'bastard', 'cunt', 'dick', 'dicks', 'cock', 'cocks',
   'pussy', 'whore', 'slut', 'fag', 'faggot', 'nigger', 'nigga', 'wanker', 'twat', 'prick', 'crap', 'piss', 'pissed',
@@ -54,12 +57,12 @@ export const ROOTS = [
   'cazzo', 'vaffancul', 'stronz', 'coglion', 'minchia', 'scheis', 'arschloch', 'wichser', 'hurensohn', 'fotze', 'schlampe',
   'caralh', 'buceta', 'arrombad', 'klootzak', 'godverdom', 'pierdol', 'kurw', 'skurwy', 'chutiya', 'madarchod', 'bhenchod', 'behenchod',
   'orospu', 'siktir', 'yarrak', 'blyat', 'blyad', 'pizd', 'sharmout', 'charmout', 'kahba', 'qahba', 'gilipoll', 'pendej', 'cabron', 'chingad', 'maricon',
-  'nikmok', 'nikomok', 'porn',
+  'nikmok', 'nikomok', 'porn', 'fdpute', 'tchoin', 'suceus', 'enculeu',
 ];
 
 /** Expressions (mots courants seuls, injurieux ensemble). */
 export const PHRASES = [
-  'ta gueule', 'ta mere', 'ta race', 'nique ta', 'niquer ta', 'va te faire', 'suce ma', 'suce moi', 'fils de p', 'son of a b', 'hijo de p', 'kill yourself',
+  'ta gueule', 'ta geule', 'ta gl', 'ferme ta', 'frm ta', 'ta mere', 'ta mer', 'ta race', 'nique ta', 'nik ta', 'nk ta', 'sale pute', 'sale chienne', 'nique ta', 'niquer ta', 'va te faire', 'suce ma', 'suce moi', 'fils de p', 'son of a b', 'hijo de p', 'kill yourself',
   'go die', 'suck my', 'mange tes morts', 'ferme ta', 'vete a la', 'va fan', 'leck mich', 'cao ni', 'nique sa', 'fils de chien',
 ];
 
