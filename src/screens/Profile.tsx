@@ -3,10 +3,10 @@ import { Users, Camera, Settings, ChevronRight, Check } from 'lucide-react';
 import { useFriends } from '../store/friends';
 import { useVesti, streakOf } from '../store/store';
 import { useNav } from '../lib/nav';
-import { Chip, Segmented, Switch } from '../components/ui';
+import { Chip } from '../components/ui';
 import { Avatar } from '../components/Avatar';
 import { AvatarSheet } from '../components/AvatarSheet';
-import { COLORS, FITS, STYLES } from '../domain/catalog';
+import { COLORS, STYLES } from '../domain/catalog';
 import { StyleIcon } from '../components/StyleIcon';
 import type { StyleTag } from '../domain/types';
 import { Patch } from '../components/Patch';
@@ -80,20 +80,8 @@ export function Profile() {
       </section>
 
       <section className="section">
-        <div className="section-head"><h2 className="h2">Préférences de tenue</h2></div>
-        <div className="field"><span>Coupe</span><Segmented label="Coupe" value={p.fit} onChange={(v) => set({ fit: v })} options={FITS} /></div>
-        <label className="field"><span>Formalité · {['', 'Très décontractée', 'Décontractée', 'Polyvalente', 'Habillée', 'Très habillée'][p.formality]}</span>
-          <input className="range" type="range" min={1} max={5} value={p.formality} onChange={(e) => set({ formality: Number(e.target.value) })} /></label>
-        <div className="field"><span>Accessoires</span><Segmented label="Accessoires" value={p.accessories} onChange={(v) => set({ accessories: v })}
-          options={[{ id: 'minimal', label: 'Minimal' }, { id: 'equilibre', label: 'Équilibré' }, { id: 'genereux', label: 'Généreux' }]} /></div>
-        <div className="field"><span>Couleurs dans les tenues</span><Segmented label="Audace des couleurs" value={p.colorBoldness} onChange={(v) => set({ colorBoldness: v })}
-          options={[{ id: 'neutre', label: 'Neutres' }, { id: 'equilibre', label: 'Équilibré' }, { id: 'audacieux', label: 'Audacieux' }]} /></div>
-        <div className="list"><div className="list-row"><span className="grow"><b>Superpositions</b><br /><span className="muted small">Ajouter une veste même quand il fait doux</span></span><Switch label="Superpositions" on={p.layering} onChange={(v) => set({ layering: v })} /></div></div>
-      </section>
-
-      <section className="section">
         <div className="list">
-          <button className="list-row" onClick={() => nav.openSettings()}><Settings size={20} /><span className="grow"><b>Paramètres</b><br /><span className="muted small">Photo, apparence, confidentialité, compte et données</span></span><ChevronRight size={18} className="muted" /></button>
+          <button className="list-row" onClick={() => nav.openSettings()}><Settings size={20} /><span className="grow"><b>Paramètres</b><br /><span className="muted small">Préférences de tenue, apparence, confidentialité, compte et données</span></span><ChevronRight size={18} className="muted" /></button>
         </div>
       </section>
       {avatarOpen && <AvatarSheet onClose={() => setAvatarOpen(false)} />}
