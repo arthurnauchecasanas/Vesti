@@ -29,7 +29,7 @@ export function MiniOutfit({ o, onOpen }: { o: Outfit; onOpen: () => void }) {
     <button className="mini" onClick={onOpen}>
       <div className="frame"><OutfitBoard items={o.items} compact /></div>
       {o.name && <p className="t">{o.name}</p>}
-      <p className="s">{o.saved && <Heart size={12} fill="currentColor" />}{o.source === 'claude' ? 'Claude' : 'Moteur local'}{o.feedback === 'like' ? ' · aimé' : ''}</p>
+      {o.saved && <p className="s"><Heart size={12} fill="currentColor" /> Sauvegardé</p>}
     </button>
   );
 }
@@ -83,7 +83,6 @@ export function Home() {
           <span className="eyebrow">{frenchDate()}</span>
           <button className="weather-pill" onClick={() => setWeatherOpen(true)} aria-label="Changer la météo">
             <WeatherIcon c={state.weather.condition} /> {state.weather.tempC}°C · {WEATHER_LABEL[state.weather.condition]}
-            {state.weather.source === 'demo' && <span className="muted" style={{ fontWeight: 500 }}>· démo</span>}
           </button>
         </div>
       </section>
@@ -112,7 +111,6 @@ export function Home() {
         <section className="look" aria-labelledby="look-title">
           <div className="look-head">
             <span className="eyebrow" style={{ color: 'var(--brown)' }}>Ton look du jour</span>
-            {today && <SourceBadge o={today} />}
           </div>
           <div style={{ marginTop: 14 }}>
             {generating ? (
@@ -135,7 +133,7 @@ export function Home() {
           )}
           {today && <>
             {today.name && <h2 className="h2 look-title" id="look-title">{today.name}</h2>}
-            <p className="look-why">{today.explanation}</p>
+            <p className="look-why clamp-2">{today.explanation}</p>
             <div className="look-actions">
               <button className="btn btn-primary" onClick={() => nav.openOutfit(today.id)}>Voir la tenue complète <ArrowRight size={17} /></button>
               <button className="icon-btn" style={{ width: 50, height: 50 }} aria-label="Générer une autre tenue" disabled={generating}
@@ -165,16 +163,14 @@ export function Home() {
             {moreBusy && [0, 1].map((i) => <div key={i} className="mini"><div className="loading-board" style={{ aspectRatio: '1/1.15' }} /></div>)}
             {inspirations.map((o) => <MiniOutfit key={o.id} o={o} onOpen={() => nav.openOutfit(o.id)} />)}
           </div>
-          {!ai && <p className="muted small" style={{ margin: '4px 0 0' }}>Propositions du moteur local. Connecte Claude pour des tenues composées par IA (voir Profil).</p>}
         </section>
       )}
 
-      {ready.ready && (
+      {ready.ready && saved.length > 0 && (
         <section className="section">
           <div className="section-head"><h2 className="h2">Looks sauvegardés</h2><span className="muted small">{saved.length}</span></div>
           <div className="rail">
             {saved.map((o) => <MiniOutfit key={o.id} o={o} onOpen={() => nav.openOutfit(o.id)} />)}
-            {saved.length === 0 && <div className="add-tile" style={{ height: 190 }}><div><Heart size={20} style={{ margin: '0 auto 8px' }} />Touche le cœur d’une tenue pour la retrouver ici.</div></div>}
           </div>
         </section>
       )}
@@ -189,7 +185,7 @@ export function Home() {
 function FriendsLooks() {
   const f = useFriends();
   const looks = f.data.friends.filter((fr) => fr.share?.outfit && isFresh(fr.share.outfit));
-  if (f.loading) return null;
+  if (f.loading || !looks.length) return null;
   return (
     <section className="section">
       <div className="section-head">
@@ -205,7 +201,7 @@ function FriendsLooks() {
           </button>
         ))}
         <button className="add-tile f-add-tile" onClick={() => f.openSheet()}>
-          <div><UserPlus size={20} style={{ margin: '0 auto 8px' }} />{looks.length ? 'Ajouter un ami' : f.data.friends.length ? 'Tes amis n’ont pas encore partagé leur look du jour' : 'Ajoute tes amis par QR code ou code d’ami'}</div>
+          <div><UserPlus size={20} style={{ margin: '0 auto 8px' }} />Ajouter un ami</div>
         </button>
       </div>
     </section>
@@ -233,7 +229,6 @@ function OccasionCard() {
     <section className="section">
       <form className="card occasion" onSubmit={submit}>
         <div className="occasion-head"><CalendarHeart size={20} /><h2 className="h2">Une occasion ?</h2></div>
-        <p className="muted small" style={{ margin: '0 0 12px' }}>Dis où tu vas, VESTY compose une tenue rien que pour ça, avec ton dressing.</p>
         <label className="sr-only" htmlFor="occasion-input">Où vas-tu ?</label>
         <div className="occasion-row">
           <input id="occasion-input" className="input" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_OCCASION}
