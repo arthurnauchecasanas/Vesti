@@ -943,3 +943,6 @@ html.on-netlify { --badge-b: 46px; }
 .settings-ic { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex: none; color: var(--accent); background: var(--bg); box-shadow: var(--raise-xs); }
 .settings-body > * + * { margin-top: 18px; }
 .settings-foot { text-align: center; margin: 36px 0 0; line-height: 1.8; }
+.one-line { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.swatch-row { display: flex; gap: 6px; margin-top: 5px; }
+.swatch-row .swatch { width: 14px; height: 14px; }

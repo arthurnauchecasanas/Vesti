@@ -1,15 +1,12 @@
 import { useState } from 'react';
-import { Users, Camera, Settings, ChevronRight, Check, ChartColumn } from 'lucide-react';
+import { Users, Camera, Settings, ChevronRight, ChartColumn, Shirt, Palette } from 'lucide-react';
 import { useFriends } from '../store/friends';
 import { hasProfanity } from '../lib/profanity';
 import { useVesti, streakOf } from '../store/store';
 import { useNav } from '../lib/nav';
-import { Chip } from '../components/ui';
 import { Avatar } from '../components/Avatar';
 import { AvatarSheet } from '../components/AvatarSheet';
 import { COLORS, STYLES } from '../domain/catalog';
-import { StyleIcon } from '../components/StyleIcon';
-import type { StyleTag } from '../domain/types';
 import { Patch } from '../components/Patch';
 import { StreakSheet } from '../components/StreakSheet';
 import { patchState } from '../services/streak/streak';
@@ -24,10 +21,6 @@ export function Profile() {
   const set = (patch: Partial<typeof p>) => dispatch({ type: 'profile', profile: patch });
   const streak = streakOf(state);
   const [streakOpen, setStreakOpen] = useState(false);
-  const toggle = (key: 'styles' | 'dislikedStyles', s: StyleTag) => {
-    const other = key === 'styles' ? 'dislikedStyles' : 'styles';
-    set({ [key]: p[key].includes(s) ? p[key].filter((x) => x !== s) : [...p[key], s], [other]: p[other].filter((x) => x !== s) });
-  };
 
   return (
     <>
@@ -51,12 +44,14 @@ export function Profile() {
         <div className="list">
           <button className="list-row" onClick={() => setStreakOpen(true)}>
             <Patch size={22} state={patchState(streak, todayKey())} id={streak.patch} />
-            <span className="grow"><b>Ma série et mes récompenses</b><br /><span className="muted small">{streak.current} jour{streak.current > 1 ? 's' : ''} · record {streak.best} · {streak.reached.length} badge{streak.reached.length > 1 ? 's' : ''}</span></span>
+            <span className="grow"><b>Ma série et mes récompenses</b><br /><span className="muted small">{streak.current} jour{streak.current > 1 ? 's' : ''} · record {streak.best}</span></span>
+            <ChevronRight size={18} className="muted" />
           </button>
           <button className="list-row" onClick={() => friends.openSheet()}>
             <Users size={22} />
-            <span className="grow"><b>Mes amis</b><br /><span className="muted small">{friends.data.friends.length} ami{friends.data.friends.length > 1 ? 's' : ''} · QR code et code d’ami · tenue {(p.outfitVisibility ?? 'private') === 'private' ? 'privée' : 'visible par mes amis'}</span></span>
+            <span className="grow"><b>Mes amis</b><br /><span className="muted small">{friends.data.friends.length} ami{friends.data.friends.length > 1 ? 's' : ''}</span></span>
             {friends.data.incoming.length > 0 && <span className="count-dot">{friends.data.incoming.length}</span>}
+            <ChevronRight size={18} className="muted" />
           </button>
           <button className="list-row" onClick={() => nav.openStats()}>
             <ChartColumn size={22} />
@@ -68,26 +63,20 @@ export function Profile() {
       </section>
 
       <section className="section">
-        <div className="section-head"><h2 className="h2">Mon style</h2></div>
-        <div className="chips wrap">{STYLES.map((s) => <Chip key={s.id} on={p.styles.includes(s.id)} onClick={() => toggle('styles', s.id)}><StyleIcon style={s.id} />{s.label}</Chip>)}</div>
-        <h3 className="h3" style={{ margin: '20px 0 10px' }}>Styles que je n’aime pas</h3>
-        <div className="chips wrap">{STYLES.map((s) => <Chip key={s.id} neg on={p.dislikedStyles.includes(s.id)} onClick={() => toggle('dislikedStyles', s.id)}><StyleIcon style={s.id} />{s.label}</Chip>)}</div>
-      </section>
-
-      <section className="section">
-        <div className="section-head"><h2 className="h2">Couleurs préférées</h2></div>
-        <p className="muted small" style={{ margin: '-6px 0 12px' }}>Elles guident les tenues proposées, et la couleur du thème habille toute l’app.</p>
-        <div className="color-grid">
-          {COLORS.map((c) => { const on = p.favoriteColors.includes(c.name); return (
-            <button key={c.name} className={`color-dot${on ? ' on' : ''}`} style={{ background: c.hex }} aria-label={c.name} aria-pressed={on}
-              onClick={() => set(on ? { favoriteColors: p.favoriteColors.filter((x) => x !== c.name), ...(p.themeColor === c.name ? { themeColor: undefined } : {}) }
-              : { favoriteColors: [...p.favoriteColors, c.name], themeColor: c.name })}>{on && <Check size={16} className="ck" />}</button>); })}
-        </div>
-      </section>
-
-      <section className="section">
         <div className="list">
-          <button className="list-row" onClick={() => nav.openSettings()}><Settings size={20} /><span className="grow"><b>Paramètres</b><br /><span className="muted small">Préférences de tenue, apparence, confidentialité, compte et données</span></span><ChevronRight size={18} className="muted" /></button>
+          <button className="list-row" onClick={() => nav.openSettings('style')}>
+            <Shirt size={22} />
+            <span className="grow"><b>Mon style</b><br /><span className="muted small one-line">{p.styles.length ? p.styles.map((id) => STYLES.find((x) => x.id === id)?.label).filter(Boolean).join(', ') : 'Choisis les styles que tu aimes'}</span></span>
+            <ChevronRight size={18} className="muted" />
+          </button>
+          <button className="list-row" onClick={() => nav.openSettings('colors')}>
+            <Palette size={22} />
+            <span className="grow"><b>Mes couleurs</b><br />
+              {p.favoriteColors.length
+                ? <span className="swatch-row">{p.favoriteColors.slice(0, 8).map((n) => <span key={n} className="swatch" style={{ background: COLORS.find((c) => c.name === n)?.hex }} />)}</span>
+                : <span className="muted small">Elles guident les tenues et teintent l’app</span>}</span>
+            <ChevronRight size={18} className="muted" />
+          </button>
         </div>
       </section>
       {avatarOpen && <AvatarSheet onClose={() => setAvatarOpen(false)} />}

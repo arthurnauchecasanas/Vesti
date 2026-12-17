@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, Sparkles, Cpu, RotateCcw, Shirt, Trash2, KeyRound, LogIn, LogOut, UserPlus, Cloud, CloudOff, UserX, Lock, Users, Palette, Shield, Database, User, ChevronRight } from 'lucide-react';
+import { ChevronLeft, Sparkles, Cpu, RotateCcw, Shirt, Trash2, KeyRound, LogIn, LogOut, UserPlus, Cloud, CloudOff, UserX, Lock, Users, Palette, SlidersHorizontal, SunMoon, Check, Shield, Database, User, ChevronRight } from 'lucide-react';
 import { useAuth } from '../store/auth';
 import { AccountSheet, type AccountMode } from '../components/AccountSheet';
 import { AvatarSheet } from '../components/AvatarSheet';
@@ -8,23 +8,30 @@ import { WardrobeVisibilityField } from '../components/People';
 import { hasProfanity } from '../lib/profanity';
 import { useVesti, streakOf } from '../store/store';
 import { Chip, Logo, Segmented, Switch } from '../components/ui';
-import { COLORS, FITS } from '../domain/catalog';
+import { COLORS, FITS, STYLES } from '../domain/catalog';
+import { StyleIcon } from '../components/StyleIcon';
+import type { StyleTag } from '../domain/types';
 import { describeTaste } from '../services/stylist/taste';
 import { setAppearance, useAppearance } from '../lib/theme';
 import { themeChoice } from '../services/streak/theme';
 import { STREAK_THEMES, unlockedThemes } from '../services/streak/streak';
 
-export type SettingsSection = 'profile' | 'outfit' | 'appearance' | 'privacy' | 'ai' | 'account' | 'data';
+export type SettingsSection = 'profile' | 'style' | 'colors' | 'outfit' | 'appearance' | 'privacy' | 'ai' | 'account' | 'data';
 
 const SECTIONS: { id: SettingsSection; title: string; hint: string; icon: typeof User }[] = [
   { id: 'profile', title: 'Profil', hint: 'Photo et prénom', icon: User },
-  { id: 'outfit', title: 'Préférences de tenue', hint: 'Coupe, formalité, accessoires', icon: Shirt },
-  { id: 'appearance', title: 'Apparence', hint: 'Mode clair ou sombre, couleur du thème', icon: Palette },
+  { id: 'style', title: 'Mon style', hint: 'Les styles que tu aimes, ou pas', icon: Shirt },
+  { id: 'colors', title: 'Mes couleurs', hint: 'Tes couleurs préférées', icon: Palette },
+  { id: 'outfit', title: 'Préférences de tenue', hint: 'Coupe, formalité, accessoires', icon: SlidersHorizontal },
+  { id: 'appearance', title: 'Apparence', hint: 'Mode clair ou sombre, couleur du thème', icon: SunMoon },
   { id: 'privacy', title: 'Confidentialité', hint: 'Ce que tes amis peuvent voir', icon: Shield },
   { id: 'ai', title: 'Intelligence artificielle', hint: 'Claude et ce que VESTY a appris', icon: Sparkles },
   { id: 'account', title: 'Compte', hint: 'Connexion et sauvegarde', icon: Users },
   { id: 'data', title: 'Données', hint: 'Dressing de démo, réinitialiser', icon: Database },
 ];
+
+/** Opened from their own rows in Profile, so they stay off the settings list. */
+const IN_PROFILE: SettingsSection[] = ['style', 'colors'];
 
 /**
  * Settings: a short list of buttons, each opening its own page (profile, outfit preferences,
@@ -50,6 +57,10 @@ export function Settings({ onClose, initial }: { onClose: () => void; initial?: 
   const themeName = themeChoice(state).name;
   const streak = streakOf(state);
   const visibility = p.outfitVisibility ?? 'private';
+  const toggle = (key: 'styles' | 'dislikedStyles', st: StyleTag) => {
+    const other = key === 'styles' ? 'dislikedStyles' : 'styles';
+    set({ [key]: p[key].includes(st) ? p[key].filter((x) => x !== st) : [...p[key], st], [other]: p[other].filter((x) => x !== st) });
+  };
 
   const logout = async (force = false) => {
     setBusy(true);
@@ -72,7 +83,7 @@ export function Settings({ onClose, initial }: { onClose: () => void; initial?: 
 
         {!current && (
           <div className="list settings-hub">
-            {SECTIONS.map((s) => (
+            {SECTIONS.filter((s) => !IN_PROFILE.includes(s.id)).map((s) => (
               <button key={s.id} className="list-row" onClick={() => open(s.id)}>
                 <span className="settings-ic"><s.icon size={18} /></span>
                 <span className="grow"><b>{s.title}</b><br /><span className="muted small">{s.hint}</span></span>
@@ -94,6 +105,21 @@ export function Settings({ onClose, initial }: { onClose: () => void; initial?: 
               <span className="grow"><b>Prénom</b></span>
               <input className="input settings-input" value={p.name} onChange={(e) => (hasProfanity(e.target.value) ? toast('Pas de gros mots dans ton prénom.', 'error') : set({ name: e.target.value }))} placeholder="Ton prénom" maxLength={30} aria-label="Prénom" />
             </label>
+          </div>
+        </section>}
+        {section === 'style' && <section className="settings-body">
+          <h3 className="h3" style={{ margin: '0 0 12px' }}>J’aime</h3>
+          <div className="chips wrap">{STYLES.map((st) => <Chip key={st.id} on={p.styles.includes(st.id)} onClick={() => toggle('styles', st.id)}><StyleIcon style={st.id} />{st.label}</Chip>)}</div>
+          <h3 className="h3" style={{ margin: '28px 0 12px' }}>Je n’aime pas</h3>
+          <div className="chips wrap">{STYLES.map((st) => <Chip key={st.id} neg on={p.dislikedStyles.includes(st.id)} onClick={() => toggle('dislikedStyles', st.id)}><StyleIcon style={st.id} />{st.label}</Chip>)}</div>
+        </section>}
+        {section === 'colors' && <section className="settings-body">
+          <p className="muted small" style={{ margin: '-8px 0 16px' }}>Elles guident les tenues proposées. La dernière choisie teinte l’app.</p>
+          <div className="color-grid">
+            {COLORS.map((c) => { const on = p.favoriteColors.includes(c.name); return (
+              <button key={c.name} className={`color-dot${on ? ' on' : ''}`} style={{ background: c.hex }} aria-label={c.name} aria-pressed={on}
+                onClick={() => set(on ? { favoriteColors: p.favoriteColors.filter((x) => x !== c.name), ...(p.themeColor === c.name ? { themeColor: undefined } : {}) }
+                : { favoriteColors: [...p.favoriteColors, c.name], themeColor: c.name })}>{on && <Check size={16} className="ck" />}</button>); })}
           </div>
         </section>}
         {section === 'outfit' && <section className="settings-body">
@@ -120,8 +146,8 @@ export function Settings({ onClose, initial }: { onClose: () => void; initial?: 
               <Chip key={name} on={themeName === name} onClick={() => set({ themeColor: name })}><span className="swatch" style={{ background: STREAK_THEMES[name] }} />{name} 🧵</Chip>))}
           </div>
           <p className="muted small" style={{ margin: '10px 0 0' }}>{p.favoriteColors.length
-            ? 'Les couleurs proposées sont tes couleurs préférées (Profil) et celles gagnées avec ta série.'
-            : 'Choisis des couleurs préférées dans ton Profil pour teinter l’app.'}</p>
+            ? 'Tes couleurs préférées et celles gagnées avec ta série.'
+            : 'Choisis des couleurs dans « Mes couleurs » pour teinter l’app.'}</p>
         </section>}
         {section === 'privacy' && <section className="settings-body">
           <div className="field"><span>Ma tenue du jour</span>
