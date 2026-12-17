@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Check, ChevronLeft, ChevronRight, Copy, Lock, QrCode as QrIcon, RotateCcw, ScanLine, Share2, UserMinus, UserPlus, X, Clock, Shirt, MessageCircle, Pencil } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Lock, QrCode as QrIcon, RotateCcw, ScanLine, Share2, UserMinus, UserPlus, X, Clock, Shirt, MessageCircle, Pencil, Ban } from 'lucide-react';
 import { Sheet, Segmented, Switch } from './ui';
 import { QrCode } from './QrCode';
 import { QrScanner } from './QrScanner';
@@ -196,7 +196,7 @@ function FriendPage({ friend, onGone }: { friend: Friend; onGone: () => void }) 
   const f = useFriends();
   const chat = useChat();
   const { state } = useVesti();
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<false | 'remove' | 'block'>(false);
   const [naming, setNaming] = useState<string | null>(null);
   useEffect(() => { setConfirm(false); setNaming(null); }, [friend.id]);
   // A name of my own for this friend, seen only by me; empty brings back their first name.
@@ -273,7 +273,7 @@ function FriendPage({ friend, onGone }: { friend: Friend; onGone: () => void }) 
       </section>
 
       <section className="section">
-        {confirm ? (
+        {confirm === 'remove' ? (
           <div className="card" style={{ padding: 16 }}>
             <p style={{ margin: '0 0 12px', fontWeight: 600 }}>Retirer {friend.name} de tes amis ? Vous ne verrez plus vos tenues ni vos séries.</p>
             <div className="row2">
@@ -281,8 +281,19 @@ function FriendPage({ friend, onGone }: { friend: Friend; onGone: () => void }) 
               <button className="btn btn-danger" onClick={async () => { await f.remove(friend.id); onGone(); }}><UserMinus size={16} /> Retirer</button>
             </div>
           </div>
+        ) : confirm === 'block' ? (
+          <div className="card" style={{ padding: 16 }}>
+            <p style={{ margin: '0 0 12px', fontWeight: 600 }}>Bloquer {friend.name} ? Il ou elle quitte tes amis, vous ne pourrez plus vous écrire ni vous ajouter. Tu pourras débloquer dans Paramètres, Confidentialité.</p>
+            <div className="row2">
+              <button className="btn btn-secondary" onClick={() => setConfirm(false)}>Annuler</button>
+              <button className="btn btn-danger" onClick={async () => { await f.block(friend.id); onGone(); }}><Ban size={16} /> Bloquer</button>
+            </div>
+          </div>
         ) : (
-          <button className="list-row f-remove" onClick={() => setConfirm(true)}><UserMinus size={18} /><span className="grow">Retirer de mes amis</span></button>
+          <div className="list">
+            <button className="list-row f-remove" onClick={() => setConfirm('remove')}><UserMinus size={18} /><span className="grow">Retirer de mes amis</span></button>
+            <button className="list-row f-remove" onClick={() => setConfirm('block')}><Ban size={18} /><span className="grow">Bloquer</span></button>
+          </div>
         )}
       </section>
     </>

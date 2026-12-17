@@ -6,7 +6,7 @@
  * Configuration: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY at build time, and the signed-in user's
  * access token, given by setFriendsAuth() once Supabase Auth is wired into the app.
  */
-import type { FriendShare, FriendsBackend, FriendsData, SendResult } from './types';
+import type { BlockedPerson, FriendShare, FriendsBackend, FriendsData, SendResult } from './types';
 
 const URL_ = ((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '').replace(/\/$/, '');
 const ANON = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '';
@@ -44,11 +44,19 @@ export class SupabaseFriends implements FriendsBackend {
     const rows = await friendsRpc<{ code: string }[]>('my_friend_code', { new_name: displayName });
     return rows[0]?.code ?? '';
   }
-  list() { return friendsRpc<FriendsData>('list_friends'); }
+  async list() {
+    const [data, blocked] = await Promise.all([
+      friendsRpc<FriendsData>('list_friends'),
+      friendsRpc<BlockedPerson[]>('list_blocked').catch(() => [] as BlockedPerson[]),
+    ]);
+    return { ...data, blocked };
+  }
   send(code: string) { return friendsRpc<SendResult>('send_friend_request', { friend_code: code }); }
   async respond(id: string, accept: boolean) { await friendsRpc('respond_friend_request', { request_id: id, accept }); }
   async cancel(id: string) { await friendsRpc('cancel_friend_request', { request_id: id }); }
   async remove(friendId: string) { await friendsRpc('remove_friend', { friend_id: friendId }); }
+  async block(personId: string) { await friendsRpc('block_user', { person_id: personId }); }
+  async unblock(personId: string) { await friendsRpc('unblock_user', { person_id: personId }); }
   async publish(share: FriendShare) {
     await friendsRpc('publish_friend_share', {
       streak: share.streak, outfit: share.outfit, outfit_private: share.outfitPrivate,

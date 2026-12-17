@@ -77,10 +77,18 @@ export interface FriendRequest {
   at: string;
 }
 
+/** Someone I blocked: no longer my friend, and neither of us can send a request to the other. */
+export interface BlockedPerson {
+  id: string;
+  name: string;
+  code: string;
+}
+
 export interface FriendsData {
   friends: Friend[];
   incoming: FriendRequest[];
   outgoing: FriendRequest[];
+  blocked?: BlockedPerson[];
 }
 
 export type SendResult = 'sent' | 'accepted' | 'already_sent' | 'already_friends' | 'self' | 'not_found' | 'too_many';
@@ -94,6 +102,9 @@ export interface FriendsBackend {
   respond(requestId: string, accept: boolean): Promise<void>;
   cancel(requestId: string): Promise<void>;
   remove(friendId: string): Promise<void>;
+  /** Removes them from my friends and stops any request between us. */
+  block(personId: string): Promise<void>;
+  unblock(personId: string): Promise<void>;
   /** Publishes my series, today's outfit and my wardrobe, each as my privacy settings allow. */
   publish(share: FriendShare): Promise<void>;
   /** Called when the data changed without the app asking (demo: a friend accepted). */

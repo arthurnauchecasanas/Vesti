@@ -18,6 +18,8 @@ export class SupabaseChat implements ChatBackend {
     return friendsRpc<ChatMessage>('send_message', { friend_id: friendId, body: text, outfit: a.outfit ?? null, garment: a.garment ?? null });
   }
   async markRead(friendId: string) { await friendsRpc('mark_messages_read', { friend_id: friendId }); }
+  async edit(messageId: string, text: string) { await friendsRpc('edit_message', { message_id: messageId, body: text }); }
+  async remove(messageId: string) { await friendsRpc('delete_message', { message_id: messageId }); }
   subscribe(l: () => void) {
     // New messages: poll while the app is in front, and refresh when it comes back.
     const tick = () => document.visibilityState === 'visible' && l();

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ChevronLeft, MessageCircle, Send, Shirt, UserPlus, CheckCheck, Check, Plus, ImageOff, Sparkles } from 'lucide-react';
+import { ChevronLeft, MessageCircle, Send, Shirt, UserPlus, CheckCheck, Check, Plus, ImageOff, Sparkles, Copy, Pencil, Trash2, Ban, MoreHorizontal, X, UserRound } from 'lucide-react';
 import { useFriends } from '../store/friends';
 import { useChat } from '../store/chat';
 import { useVesti } from '../store/store';
@@ -75,6 +75,13 @@ export function ChatPage() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
+  // Message touched (actions sheet), message being edited, and the chat menu (profile, block).
+  const [actions, setActions] = useState<ChatMessage | null>(null);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [confirmBlock, setConfirmBlock] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const look = todaysOutfit(state);
   const rude = hasProfanity(text);
@@ -89,9 +96,27 @@ export function ChatPage() {
     const t = text.trim();
     if (!t || busy || rude) return;
     setBusy(true);
-    if (await chat.send(t.slice(0, MAX_MESSAGE))) setText('');
+    if (editing) { if (t === editing.text || await chat.edit(editing.id, t.slice(0, MAX_MESSAGE))) { setEditing(null); setText(''); } }
+    else if (await chat.send(t.slice(0, MAX_MESSAGE))) setText('');
     setBusy(false);
   };
+  const closeActions = () => { setActions(null); setConfirmDelete(false); };
+  const copy = async (m: ChatMessage) => {
+    closeActions();
+    try { await navigator.clipboard.writeText(m.text); }
+    catch {
+      // Older browsers or sandboxed previews: copy through a hidden field.
+      const t = document.createElement('textarea');
+      t.value = m.text; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); } finally { t.remove(); }
+    }
+    toast('Message copié');
+  };
+  const startEdit = (m: ChatMessage) => { closeActions(); setEditing(m); setText(m.text); setTimeout(() => input.current?.focus(), 50); };
+  const cancelEdit = () => { setEditing(null); setText(''); };
+  const removeForAll = async (m: ChatMessage) => { closeActions(); if (editing?.id === m.id) cancelEdit(); if (await chat.removeForAll(m.id)) toast('Message supprimé pour tout le monde'); };
+  const block = async () => { setMenu(false); setConfirmBlock(false); chat.close(); await f.block(friend.id); };
   const sendLook = async () => {
     if (!look || busy) return;
     setBusy(true);
@@ -116,6 +141,7 @@ export function ChatPage() {
           <span><b>{friend.name}</b><br /><span className="muted small">{chat.typing ? 'écrit…' : 'Voir son profil'}</span></span>
         </button>
         {streak && <StreakPill current={liveCurrent(streak)} patch={streak.patch} />}
+        <button className="icon-btn plain" onClick={() => setMenu(true)} aria-label="Plus d’options"><MoreHorizontal size={20} /></button>
       </header>
 
       <div className="chat-body">
@@ -127,12 +153,20 @@ export function ChatPage() {
           return (
             <div key={m.id}>
               {newDay && <p className="chat-day">{when(m.at) === time(m.at) ? 'Aujourd’hui' : when(m.at)}</p>}
-              <div className={cx('bubble', m.mine ? 'mine' : 'theirs', (m.outfit || m.garment) && 'look')}>
-                {m.outfit && <div className="bubble-look"><OutfitBoard {...boardOf(noPhotoOutfit(m.outfit)!)} compact />{m.outfit.title && <b>{m.outfit.title}</b>}</div>}
-                {m.garment && <GarmentBubble g={m.garment} />}
-                {m.text && <span>{m.text}</span>}
-                <span className="bubble-time">{time(m.at)}{m.mine && (m.readAt ? <CheckCheck size={13} aria-label="Lu" /> : <Check size={13} aria-label="Envoyé" />)}</span>
-              </div>
+              {m.deletedAt ? (
+                <div className={cx('bubble', 'deleted', m.mine ? 'mine' : 'theirs')}>
+                  <span><Ban size={13} /> {m.mine ? 'Tu as supprimé ce message' : 'Message supprimé'}</span>
+                  <span className="bubble-time">{time(m.at)}</span>
+                </div>
+              ) : (
+                <button type="button" className={cx('bubble', m.mine ? 'mine' : 'theirs', (m.outfit || m.garment) && 'look', editing?.id === m.id && 'editing')}
+                  onClick={() => setActions(m)} aria-label={`Options du message${m.text ? ` « ${m.text.slice(0, 40)} »` : ''}`}>
+                  {m.outfit && <div className="bubble-look"><OutfitBoard {...boardOf(noPhotoOutfit(m.outfit)!)} compact />{m.outfit.title && <b>{m.outfit.title}</b>}</div>}
+                  {m.garment && <GarmentBubble g={m.garment} />}
+                  {m.text && <span>{m.text}</span>}
+                  <span className="bubble-time">{m.editedAt && 'modifié · '}{time(m.at)}{m.mine && (m.readAt ? <CheckCheck size={13} aria-label="Lu" /> : <Check size={13} aria-label="Envoyé" />)}</span>
+                </button>
+              )}
               {lastMine && m.readAt && <p className="chat-seen">Vu</p>}
             </div>
           );
@@ -142,11 +176,53 @@ export function ChatPage() {
       </div>
 
       {rude && <p className="chat-rude" role="alert">{PROFANITY_MESSAGE}</p>}
+      {editing && (
+        <div className="chat-editing"><Pencil size={15} /><span className="grow"><b>Modifier le message</b><br /><span className="muted small one-line">{editing.text}</span></span>
+          <button type="button" className="icon-btn plain" onClick={cancelEdit} aria-label="Annuler la modification"><X size={18} /></button></div>
+      )}
       <form className="chat-compose" onSubmit={submit}>
-        <button type="button" className="icon-btn" disabled={busy} onClick={() => setPicking(true)} aria-label="Envoyer un vêtement ou mon look" title="Envoyer un vêtement ou mon look"><Plus size={20} /></button>
-        <input className={cx('input', rude && 'rude')} aria-invalid={rude} value={text} onChange={(e) => setText(e.target.value)} placeholder="Message…" maxLength={MAX_MESSAGE} aria-label="Message" enterKeyHint="send" />
-        <button type="submit" className="icon-btn send" disabled={!text.trim() || busy || rude} aria-label="Envoyer"><Send size={18} /></button>
+        <button type="button" className="icon-btn" disabled={busy || !!editing} onClick={() => setPicking(true)} aria-label="Envoyer un vêtement ou mon look" title="Envoyer un vêtement ou mon look"><Plus size={20} /></button>
+        <input ref={input} className={cx('input', rude && 'rude')} aria-invalid={rude} value={text} onChange={(e) => setText(e.target.value)} placeholder="Message…" maxLength={MAX_MESSAGE} aria-label="Message" enterKeyHint="send" />
+        <button type="submit" className="icon-btn send" disabled={!text.trim() || busy || rude} aria-label={editing ? 'Enregistrer la modification' : 'Envoyer'}>{editing ? <Check size={18} /> : <Send size={18} />}</button>
       </form>
+      {actions && (
+        <Sheet title="Message" onClose={closeActions}>
+          {confirmDelete ? (
+            <div className="card" style={{ padding: 16 }}>
+              <p style={{ margin: '0 0 12px', fontWeight: 600 }}>Supprimer ce message pour tout le monde ? {friend.name} verra « Message supprimé ».</p>
+              <div className="row2">
+                <button className="btn btn-secondary" onClick={() => setConfirmDelete(false)}>Annuler</button>
+                <button className="btn btn-danger" onClick={() => removeForAll(actions)}><Trash2 size={16} /> Supprimer</button>
+              </div>
+            </div>
+          ) : (
+            <div className="list">
+              {actions.text && <button className="list-row" onClick={() => copy(actions)}><Copy size={18} /><span className="grow">Copier</span></button>}
+              {actions.mine && actions.text && <button className="list-row" onClick={() => startEdit(actions)}><Pencil size={18} /><span className="grow">Modifier</span></button>}
+              {actions.mine && <button className="list-row" onClick={() => setConfirmDelete(true)}><Trash2 size={18} color="var(--danger)" /><span className="grow" style={{ color: 'var(--danger)' }}>Supprimer pour tous</span></button>}
+              {!actions.text && !actions.mine && <p className="muted small" style={{ margin: 16 }}>Rien à copier dans ce message.</p>}
+            </div>
+          )}
+        </Sheet>
+      )}
+      {menu && (
+        <Sheet title={friend.name} onClose={() => { setMenu(false); setConfirmBlock(false); }}>
+          {confirmBlock ? (
+            <div className="card" style={{ padding: 16 }}>
+              <p style={{ margin: '0 0 12px', fontWeight: 600 }}>Bloquer {friend.name} ? Il ou elle quitte tes amis, vous ne pourrez plus vous écrire ni vous ajouter. Tu pourras débloquer dans Paramètres, Confidentialité.</p>
+              <div className="row2">
+                <button className="btn btn-secondary" onClick={() => setConfirmBlock(false)}>Annuler</button>
+                <button className="btn btn-danger" onClick={block}><Ban size={16} /> Bloquer</button>
+              </div>
+            </div>
+          ) : (
+            <div className="list">
+              <button className="list-row" onClick={() => { setMenu(false); f.openSheet({ friendId: friend.id }); }}><UserRound size={18} /><span className="grow">Voir son profil</span></button>
+              <button className="list-row" onClick={() => setConfirmBlock(true)}><Ban size={18} color="var(--danger)" /><span className="grow" style={{ color: 'var(--danger)' }}>Bloquer {friend.name}</span></button>
+            </div>
+          )}
+        </Sheet>
+      )}
       {picking && <SendPicker friend={friend.name} hasLook={!!look} busy={busy} onLook={sendLook} onGarment={sendGarment} onClose={() => setPicking(false)} />}
     </div>
   );

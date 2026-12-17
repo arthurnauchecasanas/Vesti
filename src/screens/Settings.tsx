@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ChevronLeft, Sparkles, Cpu, RotateCcw, Shirt, Trash2, KeyRound, LogIn, LogOut, UserPlus, Cloud, CloudOff, UserX, Lock, Users, Palette, SlidersHorizontal, SunMoon, Check, Shield, Database, User, ChevronRight } from 'lucide-react';
+import { ChevronLeft, Sparkles, Cpu, RotateCcw, Shirt, Trash2, KeyRound, LogIn, LogOut, UserPlus, Cloud, CloudOff, UserX, Lock, Users, Palette, Ban, SlidersHorizontal, SunMoon, Check, Shield, Database, User, ChevronRight } from 'lucide-react';
 import { useAuth } from '../store/auth';
+import { useFriends } from '../store/friends';
 import { AccountSheet, type AccountMode } from '../components/AccountSheet';
 import { AvatarSheet } from '../components/AvatarSheet';
 import { Avatar } from '../components/Avatar';
@@ -45,6 +46,8 @@ export function Settings({ onClose, initial }: { onClose: () => void; initial?: 
   const back = () => { if (section && !initial) { setSection(null); top(); } else onClose(); };
   const { state, dispatch, ai, aiReady, toast, sync, flush } = useVesti();
   const auth = useAuth();
+  const friends = useFriends();
+  const blocked = friends.data.blocked ?? [];
   const p = state.profile;
   const set = (patch: Partial<typeof p>) => dispatch({ type: 'profile', profile: patch });
   const [sheet, setSheet] = useState<AccountMode | null>(null);
@@ -168,6 +171,15 @@ export function Settings({ onClose, initial }: { onClose: () => void; initial?: 
               <span className="grow"><b>Toujours privé</b><br /><span className="muted small">Tes looks sauvegardés, ce qui est au sale et le nombre de fois où tu portes une pièce ne sont jamais montrés.</span></span>
             </div>
           </div>
+          <h3 className="h3" style={{ margin: '24px 0 10px' }}>Comptes bloqués</h3>
+          {blocked.length ? (
+            <div className="list">
+              {blocked.map((b) => (
+                <div className="list-row" key={b.id}><Ban size={18} /><span className="grow"><b>{b.name || 'Sans prénom'}</b></span>
+                  <button className="btn btn-secondary btn-sm" onClick={() => friends.unblock(b.id)}>Débloquer</button></div>
+              ))}
+            </div>
+          ) : <p className="muted small" style={{ margin: 0 }}>Personne. Pour bloquer quelqu’un, ouvre sa page ou votre conversation.</p>}
         </section>}
         {section === 'ai' && <section className="settings-body">
           <div className="list">

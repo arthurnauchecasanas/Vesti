@@ -14,6 +14,9 @@ interface ChatCtx {
   messages: ChatMessage[];
   typing: boolean;
   send: (text: string, attach?: ChatAttachment) => Promise<boolean>;
+  edit: (messageId: string, text: string) => Promise<boolean>;
+  /** Deletes one of my messages for everyone. */
+  removeForAll: (messageId: string) => Promise<boolean>;
 }
 
 const Ctx = createContext<ChatCtx | null>(null);
@@ -66,6 +69,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       if (!backend || !id) return false;
       try { await backend.send(id, text, attach); await refresh(); return true; }
       catch (e) { toastRef.current((e as Error).message || 'Message non envoyé, réessaie.', 'error'); return false; }
+    },
+    edit: async (messageId, text) => {
+      if (!backend) return false;
+      try { await backend.edit(messageId, text); await refresh(); return true; }
+      catch (e) { toastRef.current((e as Error).message || 'Modification impossible, réessaie.', 'error'); return false; }
+    },
+    removeForAll: async (messageId) => {
+      if (!backend) return false;
+      try { await backend.remove(messageId); await refresh(); return true; }
+      catch (e) { toastRef.current((e as Error).message || 'Suppression impossible, réessaie.', 'error'); return false; }
     },
   }), [backend, summaries, openId, messages, typing, refresh]);
 

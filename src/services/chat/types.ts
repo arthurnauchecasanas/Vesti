@@ -13,6 +13,10 @@ export interface ChatMessage {
   at: string;
   /** For my messages: when the friend read it. */
   readAt?: string | null;
+  /** When the sender changed the text. */
+  editedAt?: string | null;
+  /** When the sender deleted it for everyone: its text, look and piece are gone. */
+  deletedAt?: string | null;
 }
 
 /**
@@ -39,6 +43,10 @@ export interface ChatBackend {
   messages(friendId: string): Promise<ChatMessage[]>;
   send(friendId: string, text: string, attach?: ChatAttachment): Promise<ChatMessage>;
   markRead(friendId: string): Promise<void>;
+  /** Changes the text of one of my messages. */
+  edit(messageId: string, text: string): Promise<void>;
+  /** Deletes one of my messages for everyone (it stays as « Message supprimé »). */
+  remove(messageId: string): Promise<void>;
   /** Called when something changed without the app asking (a reply arrived). */
   subscribe(listener: () => void): () => void;
   /** Friends currently typing (demo only). */

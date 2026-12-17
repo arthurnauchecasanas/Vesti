@@ -21,6 +21,8 @@ interface FriendsCtx {
   respond: (id: string, accept: boolean) => Promise<void>;
   cancel: (id: string) => Promise<void>;
   remove: (friendId: string) => Promise<void>;
+  block: (personId: string) => Promise<void>;
+  unblock: (personId: string) => Promise<void>;
   /** Gives a friend a name of my own (seen only by me). Empty restores theirs. False when refused (swear word). */
   rename: (friendId: string, nickname: string) => boolean;
   /** Friends screen: open (optionally with a code to add, from an invitation link or a scan). */
@@ -113,6 +115,8 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     respond: async (id, accept) => { await run((b) => b.respond(id, accept)); },
     cancel: async (id) => { await run((b) => b.cancel(id)); },
     remove: async (id) => { await run((b) => b.remove(id)); },
+    block: async (id) => { await run((b) => b.block(id)); toastRef.current('Bloqué. Vous ne pouvez plus vous écrire ni vous ajouter.'); },
+    unblock: async (id) => { await run((b) => b.unblock(id)); toastRef.current('Débloqué'); },
     rename: (id, nickname) => {
       const n = nickname.trim().slice(0, MAX_NICKNAME);
       if (hasProfanity(n)) { toastRef.current(NICKNAME_PROFANITY, 'error'); return false; }

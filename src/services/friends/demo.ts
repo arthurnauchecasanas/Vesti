@@ -153,7 +153,7 @@ export class DemoFriends implements FriendsBackend {
   async myCode() { return this.s.me; }
   async list() {
     const d = structuredClone(this.s.data);
-    return { friends: d.friends.map(withPerson), incoming: d.incoming, outgoing: d.outgoing };
+    return { friends: d.friends.map(withPerson), incoming: d.incoming, outgoing: d.outgoing, blocked: d.blocked ?? [] };
   }
 
   async send(raw: string): Promise<SendResult> {
@@ -161,6 +161,7 @@ export class DemoFriends implements FriendsBackend {
     if (!isValidCode(code)) return 'not_found';
     if (code === this.s.me) return 'self';
     const d = this.s.data;
+    if (d.blocked?.some((b) => b.code === code)) return 'not_found';
     if (d.friends.some((f) => f.code === code)) return 'already_friends';
     if (d.outgoing.some((r) => r.code === code)) return 'already_sent';
     const inc = d.incoming.find((r) => r.code === code);
@@ -196,6 +197,16 @@ export class DemoFriends implements FriendsBackend {
 
   async cancel(id: string) { this.s.data.outgoing = this.s.data.outgoing.filter((r) => r.id !== id); this.changed(); }
   async remove(friendId: string) { this.s.data.friends = this.s.data.friends.filter((f) => f.id !== friendId); this.changed(); }
+  async block(personId: string) {
+    const d = this.s.data;
+    const who = d.friends.find((f) => f.id === personId) ?? d.incoming.find((r) => r.userId === personId) ?? d.outgoing.find((r) => r.userId === personId);
+    d.friends = d.friends.filter((f) => f.id !== personId);
+    d.incoming = d.incoming.filter((r) => r.userId !== personId);
+    d.outgoing = d.outgoing.filter((r) => r.userId !== personId);
+    if (who && !d.blocked?.some((b) => b.id === personId)) d.blocked = [{ id: personId, name: who.name, code: who.code }, ...(d.blocked ?? [])];
+    this.changed();
+  }
+  async unblock(personId: string) { this.s.data.blocked = (this.s.data.blocked ?? []).filter((b) => b.id !== personId); this.changed(); }
   async publish() { /* nobody real to show it to */ }
 
   subscribe(l: () => void) { this.listeners.add(l); return () => { this.listeners.delete(l); }; }

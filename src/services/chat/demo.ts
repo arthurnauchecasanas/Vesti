@@ -88,6 +88,20 @@ export class DemoChat implements ChatBackend {
     if (any) this.changed();
   }
 
+  async edit(messageId: string, text: string) {
+    const m = this.all.find((x) => x.id === messageId && x.mine && !x.deletedAt);
+    if (!m) return;
+    m.text = text; m.editedAt = new Date().toISOString();
+    this.changed();
+  }
+
+  async remove(messageId: string) {
+    const m = this.all.find((x) => x.id === messageId && x.mine && !x.deletedAt);
+    if (!m) return;
+    m.text = ''; m.outfit = null; m.garment = null; m.deletedAt = new Date().toISOString();
+    this.changed();
+  }
+
   subscribe(l: () => void) { this.listeners.add(l); return () => { this.listeners.delete(l); }; }
 
   reset() { this.all = seed(); this.typing.clear(); this.changed(); }
