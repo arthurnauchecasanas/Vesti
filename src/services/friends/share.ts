@@ -107,6 +107,14 @@ export async function sharedWardrobe(state: AppState): Promise<SharedGarment[]> 
   return out;
 }
 
+/** One piece of my wardrobe to send in a conversation: drawn from its type and colour, never with its photo. */
+export function chatGarmentOf(g: Garment): SharedGarment {
+  return {
+    id: g.id, name: clean(g.name, subtypeLabel(g.subtype)), category: g.category, subtype: g.subtype, color: g.color, colorHex: g.colorHex,
+    ...(g.material ? { material: g.material } : {}), ...(g.brand && !hasProfanity(g.brand) ? { brand: g.brand } : {}),
+  };
+}
+
 /** A shared piece as a pseudo-garment, so GarmentVisual can draw it. */
 export function garmentOf(p: SharedGarment): Garment {
   return { id: p.id, name: p.name, category: p.category, subtype: p.subtype, color: p.color, colorHex: p.colorHex, material: p.material, brand: p.brand,

@@ -1,8 +1,7 @@
 /** Messages with friends: conversation list, unread count (tab badge) and the open conversation. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useVesti } from './store';
-import { chatBackend, type ChatBackend, type ChatMessage, type ChatSummary } from '../services/chat';
-import type { SharedOutfit } from '../services/friends/types';
+import { chatBackend, type ChatAttachment, type ChatBackend, type ChatMessage, type ChatSummary } from '../services/chat';
 
 interface ChatCtx {
   mode: ChatBackend['kind'] | null;
@@ -14,7 +13,7 @@ interface ChatCtx {
   close: () => void;
   messages: ChatMessage[];
   typing: boolean;
-  send: (text: string, outfit?: SharedOutfit | null) => Promise<boolean>;
+  send: (text: string, attach?: ChatAttachment) => Promise<boolean>;
 }
 
 const Ctx = createContext<ChatCtx | null>(null);
@@ -62,10 +61,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     close: () => setOpenId(null),
     messages,
     typing,
-    send: async (text, outfit) => {
+    send: async (text, attach) => {
       const id = openRef.current;
       if (!backend || !id) return false;
-      try { await backend.send(id, text, outfit); await refresh(); return true; }
+      try { await backend.send(id, text, attach); await refresh(); return true; }
       catch (e) { toastRef.current((e as Error).message || 'Message non envoyé, réessaie.', 'error'); return false; }
     },
   }), [backend, summaries, openId, messages, typing, refresh]);

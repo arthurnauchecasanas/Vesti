@@ -1,4 +1,4 @@
-import type { SharedOutfit } from '../friends/types';
+import type { SharedGarment, SharedOutfit } from '../friends/types';
 
 /** One message between me and a friend. `mine` is true for the messages I sent. */
 export interface ChatMessage {
@@ -8,9 +8,21 @@ export interface ChatMessage {
   text: string;
   /** A look sent in the conversation (same light format as the outfit shared with friends). */
   outfit?: SharedOutfit | null;
+  /** A piece of my wardrobe sent in the conversation. Drawn as an illustration: no photo goes through the chat. */
+  garment?: SharedGarment | null;
   at: string;
   /** For my messages: when the friend read it. */
   readAt?: string | null;
+}
+
+/**
+ * What can go with a message: a look or a piece of my wardrobe, never a photo.
+ * Pictures are not allowed in the chat (nobody can send an image they did not choose to show),
+ * so looks and pieces are always drawn from their type and colour.
+ */
+export interface ChatAttachment {
+  outfit?: SharedOutfit | null;
+  garment?: SharedGarment | null;
 }
 
 /** Last message and unread count of one conversation. */
@@ -25,7 +37,7 @@ export interface ChatBackend {
   kind: 'demo' | 'online';
   summaries(): Promise<ChatSummary[]>;
   messages(friendId: string): Promise<ChatMessage[]>;
-  send(friendId: string, text: string, outfit?: SharedOutfit | null): Promise<ChatMessage>;
+  send(friendId: string, text: string, attach?: ChatAttachment): Promise<ChatMessage>;
   markRead(friendId: string): Promise<void>;
   /** Called when something changed without the app asking (a reply arrived). */
   subscribe(listener: () => void): () => void;

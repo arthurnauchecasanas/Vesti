@@ -2,8 +2,8 @@
  * Demo messages with the fictional friends (see friends/demo.ts): kept on this device only.
  * The friend answers a couple of seconds later, so the conversation can be tried for real.
  */
-import type { SharedOutfit } from '../friends/types';
-import type { ChatBackend, ChatMessage, ChatSummary } from './types';
+import { chatSafe } from './attach';
+import type { ChatAttachment, ChatBackend, ChatMessage, ChatSummary } from './types';
 
 const KEY = 'vesti:chat-demo:v1';
 
@@ -34,6 +34,7 @@ const REPLIES: { test: RegExp; answers: string[] }[] = [
   { test: /.*/, answers: ['Haha grave', 'Ah oui ?', 'Trop bien 😄', 'Je suis d’accord', 'On se fait une session shopping bientôt ?'] },
 ];
 const OUTFIT_REPLIES = ['Trop stylé ce look 🔥', 'J’adore ! Les couleurs vont super bien ensemble', 'Validé 👌 Tu me le prêtes ?'];
+const GARMENT_REPLIES = ['Oh j’adore ce {x} !', 'Tu me le prêtes ? 😍', 'On le porte ensemble ce week-end ?', 'Trop beau, tu l’as eu où ?'];
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 export class DemoChat implements ChatBackend {
@@ -64,15 +65,16 @@ export class DemoChat implements ChatBackend {
 
   async messages(friendId: string) { return this.all.filter((m) => m.friendId === friendId).sort((a, b) => a.at.localeCompare(b.at)); }
 
-  async send(friendId: string, text: string, outfit?: SharedOutfit | null) {
-    const msg: ChatMessage = { id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, friendId, mine: true, text, outfit: outfit ?? null, at: new Date().toISOString(), readAt: null };
+  async send(friendId: string, text: string, attach?: ChatAttachment) {
+    const { outfit, garment } = chatSafe(attach);
+    const msg: ChatMessage = { id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, friendId, mine: true, text, outfit: outfit ?? null, garment: garment ?? null, at: new Date().toISOString(), readAt: null };
     this.all.push(msg);
     this.changed();
     // The friend reads, types, then answers.
     setTimeout(() => { msg.readAt = new Date().toISOString(); this.typing.add(friendId); this.changed(); }, 900);
     setTimeout(() => {
       this.typing.delete(friendId);
-      const answer = outfit ? pick(OUTFIT_REPLIES) : pick((REPLIES.find((r) => r.test.test(text.trim())) ?? REPLIES[REPLIES.length - 1]).answers);
+      const answer = outfit ? pick(OUTFIT_REPLIES) : garment ? pick(GARMENT_REPLIES).replace('{x}', garment.name.toLowerCase()) : pick((REPLIES.find((r) => r.test.test(text.trim())) ?? REPLIES[REPLIES.length - 1]).answers);
       this.all.push({ id: `r-${Date.now()}`, friendId, mine: false, text: answer, at: new Date().toISOString(), readAt: null });
       this.changed();
     }, 2400 + Math.random() * 1200);

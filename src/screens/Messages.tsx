@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ChevronLeft, MessageCircle, Send, Shirt, UserPlus, CheckCheck, Check } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ChevronLeft, MessageCircle, Send, Shirt, UserPlus, CheckCheck, Check, Plus, ImageOff, Sparkles } from 'lucide-react';
 import { useFriends } from '../store/friends';
 import { useChat } from '../store/chat';
 import { useVesti } from '../store/store';
 import { FriendAvatar, StreakPill } from '../components/FriendsSheet';
 import { OutfitBoard } from '../components/OutfitBoard';
-import { boardOf, liveCurrent, sharedOutfitOf, todaysOutfit } from '../services/friends/share';
+import { boardOf, chatGarmentOf, garmentOf, liveCurrent, sharedOutfitOf, todaysOutfit } from '../services/friends/share';
+import { noPhotoGarment, noPhotoOutfit } from '../services/chat/attach';
+import { GarmentVisual } from '../components/GarmentVisual';
+import { Sheet } from '../components/ui';
+import { CATEGORIES } from '../domain/catalog';
+import type { Garment } from '../domain/types';
 import { MAX_MESSAGE, type ChatMessage } from '../services/chat';
 import { cx } from '../lib/util';
 import { hasProfanity, PROFANITY_MESSAGE } from '../lib/profanity';
@@ -19,7 +24,7 @@ function when(iso: string) {
   if (days < 7) return d.toLocaleDateString('fr-FR', { weekday: 'long' });
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
-const preview = (m: ChatMessage) => (m.mine ? 'Toi : ' : '') + (m.text || (m.outfit ? `👕 Look : ${m.outfit.title}` : ''));
+const preview = (m: ChatMessage) => (m.mine ? 'Toi : ' : '') + (m.text || (m.outfit ? `👕 Look : ${m.outfit.title}` : m.garment ? `👕 ${m.garment.name}` : ''));
 
 /** Messages tab: one conversation per friend, newest first. */
 export function Messages() {
@@ -69,6 +74,7 @@ export function ChatPage() {
   const friend = f.data.friends.find((x) => x.id === chat.openId);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const look = todaysOutfit(state);
   const rude = hasProfanity(text);
@@ -90,7 +96,14 @@ export function ChatPage() {
     if (!look || busy) return;
     setBusy(true);
     const o = await sharedOutfitOf(state, look);
-    if (o) await chat.send('', o); else toast('Ce look n’a plus de pièces à envoyer.', 'error');
+    if (o) { if (await chat.send('', { outfit: o })) setPicking(false); } else toast('Ce look n’a plus de pièces à envoyer.', 'error');
+    setBusy(false);
+  };
+
+  const sendGarment = async (g: Garment) => {
+    if (busy) return;
+    setBusy(true);
+    if (await chat.send('', { garment: chatGarmentOf(g) })) setPicking(false);
     setBusy(false);
   };
 
@@ -114,8 +127,9 @@ export function ChatPage() {
           return (
             <div key={m.id}>
               {newDay && <p className="chat-day">{when(m.at) === time(m.at) ? 'Aujourd’hui' : when(m.at)}</p>}
-              <div className={cx('bubble', m.mine ? 'mine' : 'theirs', m.outfit && 'look')}>
-                {m.outfit && <div className="bubble-look"><OutfitBoard {...boardOf(m.outfit)} compact /><b>{m.outfit.title}</b></div>}
+              <div className={cx('bubble', m.mine ? 'mine' : 'theirs', (m.outfit || m.garment) && 'look')}>
+                {m.outfit && <div className="bubble-look"><OutfitBoard {...boardOf(noPhotoOutfit(m.outfit)!)} compact /><b>{m.outfit.title}</b></div>}
+                {m.garment && <GarmentBubble g={m.garment} />}
                 {m.text && <span>{m.text}</span>}
                 <span className="bubble-time">{time(m.at)}{m.mine && (m.readAt ? <CheckCheck size={13} aria-label="Lu" /> : <Check size={13} aria-label="Envoyé" />)}</span>
               </div>
@@ -129,10 +143,67 @@ export function ChatPage() {
 
       {rude && <p className="chat-rude" role="alert">{PROFANITY_MESSAGE}</p>}
       <form className="chat-compose" onSubmit={submit}>
-        <button type="button" className="icon-btn" disabled={!look || busy} onClick={sendLook} aria-label="Envoyer mon look du jour" title={look ? 'Envoyer mon look du jour' : 'Pas encore de look du jour'}><Shirt size={19} /></button>
+        <button type="button" className="icon-btn" disabled={busy} onClick={() => setPicking(true)} aria-label="Envoyer un vêtement ou mon look" title="Envoyer un vêtement ou mon look"><Plus size={20} /></button>
         <input className={cx('input', rude && 'rude')} aria-invalid={rude} value={text} onChange={(e) => setText(e.target.value)} placeholder="Message…" maxLength={MAX_MESSAGE} aria-label="Message" enterKeyHint="send" />
         <button type="submit" className="icon-btn send" disabled={!text.trim() || busy || rude} aria-label="Envoyer"><Send size={18} /></button>
       </form>
+      {picking && <SendPicker friend={friend.name} hasLook={!!look} busy={busy} onLook={sendLook} onGarment={sendGarment} onClose={() => setPicking(false)} />}
     </div>
+  );
+}
+
+/** A piece of a friend's (or my) wardrobe in a bubble: always the illustration, never a photo. */
+function GarmentBubble({ g }: { g: NonNullable<ChatMessage['garment']> }) {
+  const p = noPhotoGarment(g)!;
+  return (
+    <div className="bubble-look bubble-piece">
+      <div className="ph"><GarmentVisual g={garmentOf(p)} /></div>
+      <b>{p.name}</b>
+      <span className="small">{[p.color, p.brand].filter(Boolean).join(' · ')}</span>
+    </div>
+  );
+}
+
+/** What can be sent besides text: my look of the day, or one piece of my wardrobe. No photos. */
+function SendPicker({ friend, hasLook, busy, onLook, onGarment, onClose }: {
+  friend: string; hasLook: boolean; busy: boolean; onLook: () => void; onGarment: (g: Garment) => void; onClose: () => void;
+}) {
+  const { state } = useVesti();
+  const [cat, setCat] = useState<string>('all');
+  const pieces = useMemo(() => [...state.wardrobe].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || b.wearCount - a.wearCount), [state.wardrobe]);
+  const counts = useMemo(() => Object.fromEntries(CATEGORIES.map((c) => [c.id, pieces.filter((p) => p.category === c.id).length])), [pieces]);
+  const shown = cat === 'all' ? pieces : pieces.filter((p) => p.category === cat);
+  return (
+    <Sheet title={`Envoyer à ${friend}`} onClose={onClose}>
+      <button className="list-row send-look" disabled={!hasLook || busy} onClick={onLook}>
+        <span className="send-ico"><Sparkles size={18} /></span>
+        <span className="grow"><b>Mon look du jour</b><br /><span className="muted small">{hasLook ? 'La tenue complète que tu portes aujourd’hui' : 'Pas encore de look aujourd’hui'}</span></span>
+      </button>
+      <h3 className="send-title">Un vêtement de mon dressing</h3>
+      {pieces.length === 0 ? (
+        <div className="card f-empty"><Shirt size={22} /><span><b>Dressing vide</b><br />Ajoute des vêtements pour pouvoir les envoyer.</span></div>
+      ) : (
+        <>
+          <div className="chips sw-cats">
+            <button className={cx('chip', cat === 'all' && 'on')} onClick={() => setCat('all')}>Tout <span className="count">{pieces.length}</span></button>
+            {CATEGORIES.filter((c) => counts[c.id]).map((c) => (
+              <button key={c.id} className={cx('chip', cat === c.id && 'on')} onClick={() => setCat(c.id)}>{c.short} <span className="count">{counts[c.id]}</span></button>
+            ))}
+          </div>
+          <div className="sw-grid">
+            {shown.map((g) => {
+              const p = chatGarmentOf(g);
+              return (
+                <button className="sw-piece send-piece" key={g.id} disabled={busy} onClick={() => onGarment(g)} aria-label={`Envoyer ${p.name}`}>
+                  <div className="ph"><GarmentVisual g={garmentOf(p)} /></div>
+                  <b>{p.name}</b><span className="muted">{[p.color, p.brand].filter(Boolean).join(' · ')}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+      <p className="send-note muted small"><ImageOff size={14} /> Pas de photos dans les messages : tes vêtements sont envoyés en illustration.</p>
+    </Sheet>
   );
 }

@@ -932,3 +932,16 @@ html.on-netlify { --badge-b: 46px; }
 .sw-piece b, .sw-piece .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chat-rude { margin: 0; padding: 8px 16px 0; font-size: 13px; font-weight: 600; color: var(--danger); }
 .chat-compose .input.rude { box-shadow: var(--inset), 0 0 0 2px var(--danger); }
+
+/* Messages: send a piece of the wardrobe (no photos) */
+.bubble-piece { width: 150px; gap: 3px; }
+.bubble-piece .ph { aspect-ratio: 1; border-radius: 14px; background: var(--bg); display: grid; place-items: center; overflow: hidden; }
+.bubble-piece .ph .art { width: 82%; height: 82%; }
+.bubble-piece .small { padding: 0 4px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.send-look { width: 100%; text-align: left; margin-bottom: 6px; }
+.send-look:disabled { opacity: .5; }
+.send-ico { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); box-shadow: var(--raise-sm); flex: none; }
+.send-title { font-size: 15px; margin: 14px 0 8px; }
+.send-piece { text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.send-piece:active .ph { box-shadow: var(--inset-sm); }
+.send-note { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
