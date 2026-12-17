@@ -21,6 +21,8 @@ interface FriendsCtx {
   respond: (id: string, accept: boolean) => Promise<void>;
   cancel: (id: string) => Promise<void>;
   remove: (friendId: string) => Promise<void>;
+  /** Gives a friend a name of my own (seen only by me). Empty restores theirs. False when refused (swear word). */
+  rename: (friendId: string, nickname: string) => boolean;
   /** Friends screen: open (optionally with a code to add, from an invitation link or a scan). */
   sheet: SheetState;
   openSheet: (opts?: { code?: string | null; friendId?: string | null }) => void;
@@ -29,14 +31,22 @@ interface FriendsCtx {
 }
 
 interface SheetState { open: boolean; code: string | null; friendId: string | null }
+export const MAX_NICKNAME = 30;
+const NICKNAME_PROFANITY = 'Pas de gros mots pour renommer un ami, même déguisés.';
 const EMPTY: FriendsData = { friends: [], incoming: [], outgoing: [] };
 const Ctx = createContext<FriendsCtx | null>(null);
 
 export function FriendsProvider({ children }: { children: ReactNode }) {
-  const { state, toast } = useVesti();
+  const { state, dispatch, toast } = useVesti();
   const [backend, setBackend] = useState<FriendsBackend | null>(null);
   const [code, setCode] = useState<string | null>(null);
-  const [data, setData] = useState<FriendsData>(EMPTY);
+  const [raw, setData] = useState<FriendsData>(EMPTY);
+  // Nicknames I gave my friends replace their name everywhere in the app.
+  const nicknames = state.profile.friendNicknames;
+  const data = useMemo<FriendsData>(() => !nicknames ? raw : {
+    ...raw,
+    friends: raw.friends.map((fr) => { const n = nicknames[fr.id]?.trim(); return n ? { ...fr, name: n, realName: fr.name } : fr; }),
+  }, [raw, nicknames]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetState>(() => {
@@ -53,6 +63,8 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const name = hasProfanity(state.profile.name) ? '' : state.profile.name.trim();
   const toastRef = useRef(toast);
   toastRef.current = toast;
+  const nicknamesRef = useRef(nicknames);
+  nicknamesRef.current = nicknames;
 
   const refresh = useCallback(async () => {
     if (!backend) return;
@@ -101,13 +113,21 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     respond: async (id, accept) => { await run((b) => b.respond(id, accept)); },
     cancel: async (id) => { await run((b) => b.cancel(id)); },
     remove: async (id) => { await run((b) => b.remove(id)); },
+    rename: (id, nickname) => {
+      const n = nickname.trim().slice(0, MAX_NICKNAME);
+      if (hasProfanity(n)) { toastRef.current(NICKNAME_PROFANITY, 'error'); return false; }
+      const next = { ...nicknamesRef.current };
+      if (n) next[id] = n; else delete next[id];
+      dispatch({ type: 'profile', profile: { friendNicknames: next } });
+      return true;
+    },
     openSheet: (o = {}) => setSheet({ open: true, code: o.code ?? null, friendId: o.friendId ?? null }),
     closeSheet: () => {
       setSheet({ open: false, code: null, friendId: null });
       if (location.hash.startsWith(`#${INVITE_HASH}=`)) try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ }
     },
     resetDemo: backend instanceof DemoFriends ? () => backend.reset() : undefined,
-  }), [backend, code, data, loading, error, refresh, sheet, run]);
+  }), [backend, code, data, loading, error, refresh, sheet, run, dispatch]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

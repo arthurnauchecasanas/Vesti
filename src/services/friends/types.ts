@@ -60,7 +60,10 @@ export interface FriendShare {
 
 export interface Friend {
   id: string;
+  /** Shown everywhere: the nickname I gave them, else their own first name. */
   name: string;
+  /** Their own first name, set only when I renamed them. */
+  realName?: string;
   code: string;
   since: string;
   share: FriendShare | null;

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Check, ChevronLeft, ChevronRight, Copy, Lock, QrCode as QrIcon, RotateCcw, ScanLine, Share2, UserMinus, UserPlus, X, Clock, Shirt, MessageCircle } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Lock, QrCode as QrIcon, RotateCcw, ScanLine, Share2, UserMinus, UserPlus, X, Clock, Shirt, MessageCircle, Pencil } from 'lucide-react';
 import { Sheet, Segmented, Switch } from './ui';
 import { QrCode } from './QrCode';
 import { QrScanner } from './QrScanner';
 import { OutfitBoard } from './OutfitBoard';
 import { Patch } from './Patch';
-import { useFriends } from '../store/friends';
+import { useFriends, MAX_NICKNAME } from '../store/friends';
 import { useVesti } from '../store/store';
 import { useChat } from '../store/chat';
 import { formatCode, inviteLink, normalizeCode, isValidCode, type Friend } from '../services/friends';
@@ -197,7 +197,15 @@ function FriendPage({ friend, onGone }: { friend: Friend; onGone: () => void }) 
   const chat = useChat();
   const { state } = useVesti();
   const [confirm, setConfirm] = useState(false);
-  useEffect(() => { setConfirm(false); }, [friend.id]);
+  const [naming, setNaming] = useState<string | null>(null);
+  useEffect(() => { setConfirm(false); setNaming(null); }, [friend.id]);
+  // A name of my own for this friend, seen only by me; empty brings back their first name.
+  const saveName = (e?: FormEvent) => {
+    e?.preventDefault();
+    if (naming === null) return;
+    if (naming.trim() !== friend.name && !f.rename(friend.id, naming)) return;
+    setNaming(null);
+  };
   const s = friend.share;
   const o = s?.outfit && isFresh(s.outfit) ? s.outfit : null;
   const mine = sharedStreak(state);
@@ -210,7 +218,17 @@ function FriendPage({ friend, onGone }: { friend: Friend; onGone: () => void }) 
     <>
       <div className="f-head">
         <FriendAvatar name={friend.name} size={56} />
-        <div className="grow"><b className="f-name">{friend.name}</b><p className="muted small" style={{ margin: 0 }}>{formatCode(friend.code)} · {since(friend.since)}</p></div>
+        <div className="grow">
+          {naming !== null ? (
+            <form className="name-form f-rename" onSubmit={saveName}>
+              <input className="input" autoFocus value={naming} maxLength={MAX_NICKNAME} placeholder={friend.realName || friend.name || 'Son prénom'} aria-label="Renommer"
+                onChange={(e) => setNaming(e.target.value)} onBlur={() => saveName()} onKeyDown={(e) => e.key === 'Escape' && setNaming(null)} enterKeyHint="done" />
+            </form>
+          ) : (
+            <button className="name-btn" onClick={() => setNaming(friend.name)} aria-label={`Renommer ${friend.name}`}><b className="f-name">{friend.name}</b><Pencil size={14} /></button>
+          )}
+          <p className="muted small" style={{ margin: 0 }}>{friend.realName ? `Prénom : ${friend.realName}` : formatCode(friend.code)} · {since(friend.since)}</p>
+        </div>
         <button className="icon-btn f-ok" aria-label={`Écrire à ${friend.name}`} onClick={() => { f.closeSheet(); chat.open(friend.id); }}><MessageCircle size={19} /></button>
       </div>
 

@@ -98,6 +98,8 @@ export interface Profile {
   wardrobeVisibility?: 'private' | 'friends' | 'public';
   /** Show one piece to buy that would complete a generated outfit (default: yes). */
   shopIdeas?: boolean;
+  /** Names I gave my friends, by friend id (only on my side; empty = their own first name). */
+  friendNicknames?: Record<string, string>;
   /** Profile photo: square JPEG data: URL (256 px), shown in a circle. Missing = initial letter. */
   avatar?: string;
 }
