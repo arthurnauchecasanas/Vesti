@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Heart, RefreshCw, ArrowRight, Sparkles, Check, ScanLine, Plus, Cpu, WashingMachine } from 'lucide-react';
+import { Heart, RefreshCw, ArrowRight, Sparkles, Check, ScanLine, Plus, Cpu, WashingMachine, Users, UserPlus } from 'lucide-react';
 import { outfitIds } from '../services/stylist/taste';
 import { useVesti } from '../store/store';
 import { useNav } from '../lib/nav';
@@ -12,6 +12,9 @@ import { WEATHER_LABEL } from '../domain/catalog';
 import type { Outfit } from '../domain/types';
 import { StreakCard } from '../components/StreakCard';
 import { StreakSheet } from '../components/StreakSheet';
+import { useFriends } from '../store/friends';
+import { FriendAvatar, StreakPill } from '../components/FriendsSheet';
+import { boardOf, isFresh, liveCurrent } from '../services/friends/share';
 
 export function SourceBadge({ o }: { o: Outfit }) {
   return o.source === 'claude'
@@ -32,6 +35,7 @@ export function MiniOutfit({ o, onOpen }: { o: Outfit; onOpen: () => void }) {
 export function Home() {
   const { state, dispatch, generate, generating, ai } = useVesti();
   const nav = useNav();
+  const friends = useFriends();
   const [weatherOpen, setWeatherOpen] = useState(false);
   const [moreBusy, setMoreBusy] = useState(false);
   const [streakOpen, setStreakOpen] = useState(false);
@@ -61,9 +65,14 @@ export function Home() {
     <>
       <header className="topbar">
         <Logo />
-        <button className="icon-btn" aria-label="Profil" onClick={() => nav.go('profile')}>
-          <span style={{ fontWeight: 700, fontSize: 18, color: 'var(--accent)' }}>{(name || 'V').charAt(0).toUpperCase()}</span>
-        </button>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button className="icon-btn f-top" aria-label={`Mes amis${friends.data.incoming.length ? `, ${friends.data.incoming.length} demande(s)` : ''}`} onClick={() => friends.openSheet()}>
+            <Users size={19} />{friends.data.incoming.length > 0 && <span className="f-badge">{friends.data.incoming.length}</span>}
+          </button>
+          <button className="icon-btn" aria-label="Profil" onClick={() => nav.go('profile')}>
+            <span style={{ fontWeight: 700, fontSize: 18, color: 'var(--accent)' }}>{(name || 'V').charAt(0).toUpperCase()}</span>
+          </button>
+        </div>
       </header>
 
       <section className="hello">
@@ -140,6 +149,8 @@ export function Home() {
         </section>
       )}
 
+      {state.onboarded && <FriendsLooks />}
+
       {ready.ready && (
         <section className="section">
           <div className="section-head">
@@ -167,5 +178,32 @@ export function Home() {
       {weatherOpen && <WeatherSheet onClose={() => setWeatherOpen(false)} />}
       {streakOpen && <StreakSheet onClose={() => setStreakOpen(false)} />}
     </>
+  );
+}
+
+/** Today's outfits that my friends made visible, with their series. */
+function FriendsLooks() {
+  const f = useFriends();
+  const looks = f.data.friends.filter((fr) => fr.share?.outfit && isFresh(fr.share.outfit));
+  if (f.loading) return null;
+  return (
+    <section className="section">
+      <div className="section-head">
+        <h2 className="h2">Les looks de mes amis</h2>
+        <button className="link" onClick={() => f.openSheet()}>{f.data.friends.length ? `${f.data.friends.length} ami${f.data.friends.length > 1 ? 's' : ''}` : 'Ajouter'}</button>
+      </div>
+      <div className="rail">
+        {looks.map((fr) => (
+          <button key={fr.id} className="mini f-mini" onClick={() => f.openSheet({ friendId: fr.id })}>
+            <div className="frame"><OutfitBoard {...boardOf(fr.share!.outfit!)} compact /></div>
+            <p className="t f-mini-who"><FriendAvatar name={fr.name} size={22} />{fr.name}</p>
+            <p className="s">{fr.share?.streak ? <StreakPill current={liveCurrent(fr.share.streak)} patch={fr.share.streak.patch} /> : fr.share!.outfit!.title}</p>
+          </button>
+        ))}
+        <button className="add-tile f-add-tile" onClick={() => f.openSheet()}>
+          <div><UserPlus size={20} style={{ margin: '0 auto 8px' }} />{looks.length ? 'Ajouter un ami' : f.data.friends.length ? 'Tes amis n’ont pas encore partagé leur look du jour' : 'Ajoute tes amis par QR code ou code d’ami'}</div>
+        </button>
+      </div>
+    </section>
   );
 }

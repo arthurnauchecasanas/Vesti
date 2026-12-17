@@ -1,0 +1,87 @@
+import type { Slot, Subtype } from '../../domain/types';
+import type { PatchId } from '../streak/streak';
+
+/** A piece of a shared outfit: enough to draw it, nothing else from the wardrobe. */
+export interface SharedPiece {
+  slot: Slot;
+  name: string;
+  subtype: Subtype;
+  color: string;
+  colorHex: string;
+  /** Small JPEG thumbnail (data: URL) when the piece was photographed. */
+  photo?: string;
+}
+
+export interface SharedOutfit {
+  /** Local calendar day (YYYY-MM-DD) of the outfit. */
+  date: string;
+  title: string;
+  pieces: SharedPiece[];
+}
+
+export interface SharedStreak {
+  current: number;
+  best: number;
+  patch: PatchId;
+  /** Days validated among the last 7 (YYYY-MM-DD), to draw the week. */
+  days: string[];
+  /** Last day kept in the series (validated or saved by a freeze), to tell whether the series is still alive. */
+  lastDay: string | null;
+}
+
+/** What a user shows to their friends. */
+export interface FriendShare {
+  streak: SharedStreak | null;
+  outfit: SharedOutfit | null;
+  /** The user keeps their outfits private: friends see a lock, not the outfit. */
+  outfitPrivate: boolean;
+}
+
+export interface Friend {
+  id: string;
+  name: string;
+  code: string;
+  since: string;
+  share: FriendShare | null;
+}
+
+export interface FriendRequest {
+  id: string;
+  userId: string;
+  name: string;
+  code: string;
+  at: string;
+}
+
+export interface FriendsData {
+  friends: Friend[];
+  incoming: FriendRequest[];
+  outgoing: FriendRequest[];
+}
+
+export type SendResult = 'sent' | 'accepted' | 'already_sent' | 'already_friends' | 'self' | 'not_found' | 'too_many';
+
+export interface FriendsBackend {
+  /** 'demo' = fictional friends on this device only (preview, guest mode). */
+  kind: 'demo' | 'online';
+  myCode(displayName: string): Promise<string>;
+  list(): Promise<FriendsData>;
+  send(code: string): Promise<SendResult>;
+  respond(requestId: string, accept: boolean): Promise<void>;
+  cancel(requestId: string): Promise<void>;
+  remove(friendId: string): Promise<void>;
+  /** Publishes my series and today's outfit (or a private marker) for my friends. */
+  publish(share: FriendShare): Promise<void>;
+  /** Called when the data changed without the app asking (demo: a friend accepted). */
+  subscribe(listener: () => void): () => void;
+}
+
+export const SEND_MESSAGE: Record<SendResult, string> = {
+  sent: 'Demande envoyée',
+  accepted: 'Vous êtes maintenant amis',
+  already_sent: 'Tu lui as déjà envoyé une demande',
+  already_friends: 'Vous êtes déjà amis',
+  self: 'C’est ton propre code',
+  not_found: 'Aucun compte avec ce code',
+  too_many: 'Trop de demandes en attente, patiente un peu',
+};

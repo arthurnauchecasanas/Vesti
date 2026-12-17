@@ -83,6 +83,24 @@ de pièces, par style et par couleur. Il évolue avec « J'aime / Pas pour moi �
 
 `src/services/streak/streak.ts` (logique pure, testée par `npm test`). Un jour compte dès une action légère : ouvrir une tenue, aimer, sauvegarder, porter, ajouter ou modifier une pièce. Jours calculés en heure locale ; un jour manqué remet la série à zéro, sauf si des gels la couvrent (1 gel tous les 7 jours de série, 2 au maximum, utilisés automatiquement). Paliers 3, 7, 14, 30, 60, 100, 200 et 365 jours : badges, un nouveau patch brodé à chaque palier (`src/components/Patch.tsx`, SVG avec bord de feutre et texture de fils), thèmes « Mandarine » et « Or ». Une partie des patchs prend la couleur du thème. La série est enregistrée dans l'état de l'app, donc synchronisée avec le compte.
 
+### Amis : QR code, code d'ami, séries et tenues du jour
+
+Écran « Mes amis » (bouton en haut de l'accueil, ou Profil). Chaque compte a un **code d'ami** de 8 caractères (`K7QM-2PXD`, sans 0/1/I/L/O)
+et un **QR code** qui contient un lien d'invitation `https://<site>/#ami=CODE` : scanné avec VESTY (caméra, `BarcodeDetector` ou `jsQR`)
+ou avec l'appareil photo du téléphone, il ouvre VESTY avec le code prêt à ajouter. On peut aussi taper le code. Une demande est acceptée
+ou refusée ; deux demandes croisées deviennent une amitié directement. On peut retirer un ami.
+
+Entre amis : la **série** de chacun (jours, record, patch, 7 derniers jours) avec une comparaison côte à côte, et la **tenue du jour**
+(celle portée aujourd'hui, sinon le look du jour) sur l'accueil (« Les looks de mes amis »). Réglages : tenue **privée** (par défaut,
+elle n'est même pas envoyée) ou **visible par mes amis**, et partage de la série (activé par défaut). Le reste du dressing n'est jamais partagé.
+
+- Code : `src/services/friends/` (codes, démo, client Supabase), `src/store/friends.tsx`, `src/components/FriendsSheet.tsx`, `QrCode.tsx`, `QrScanner.tsx`.
+- Base : `supabase/migrations/20261217120000_friends.sql` (tables `friend_profiles`, `friend_requests`, `friendships`, `friend_shares`,
+  RLS en lecture seule sur ses propres lignes et celles de ses amis, écriture uniquement par fonctions `security definer` qui vérifient `auth.uid()`).
+  Testée sur Postgres 16 avec un `auth.uid()` simulé. **Pas encore appliquée** au projet Supabase.
+- Branchement : `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` au build, et `setFriendsAuth(() => session?.access_token ?? null)` une fois Supabase Auth en place.
+  Sans cela (aperçu Claude, mode invité), l'écran tourne en **mode démo** avec des amis fictifs gardés sur l'appareil.
+
 ## Ce qu'il faut configurer
 
 | Besoin | Quoi faire | Statut v0.1 |

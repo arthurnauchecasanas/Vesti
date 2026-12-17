@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Sparkles, Cpu, RotateCcw, Shirt, Trash2, KeyRound, LogIn, LogOut, UserPlus, Cloud, CloudOff, UserX } from 'lucide-react';
+import { Sparkles, Cpu, RotateCcw, Shirt, Trash2, KeyRound, LogIn, LogOut, UserPlus, Cloud, CloudOff, UserX, Users } from 'lucide-react';
+import { useFriends } from '../store/friends';
 import { useAuth } from '../store/auth';
 import { AccountSheet, type AccountMode } from '../components/AccountSheet';
 import { useVesti } from '../store/store';
@@ -21,6 +22,7 @@ import { todayKey } from '../lib/util';
 export function Profile() {
   const { state, dispatch, ai, aiReady, toast, storageWarning, sync, flush } = useVesti();
   const auth = useAuth();
+  const friends = useFriends();
   const p = state.profile;
   const [confirmReset, setConfirmReset] = useState(false);
   const [sheet, setSheet] = useState<AccountMode | null>(null);
@@ -64,6 +66,11 @@ export function Profile() {
           <button className="list-row" onClick={() => setStreakOpen(true)}>
             <Patch size={22} state={patchState(streak, todayKey())} id={streak.patch} />
             <span className="grow"><b>Ma série et mes récompenses</b><br /><span className="muted small">{streak.current} jour{streak.current > 1 ? 's' : ''} · record {streak.best} · {streak.reached.length} badge{streak.reached.length > 1 ? 's' : ''}</span></span>
+          </button>
+          <button className="list-row" onClick={() => friends.openSheet()}>
+            <Users size={22} />
+            <span className="grow"><b>Mes amis</b><br /><span className="muted small">{friends.data.friends.length} ami{friends.data.friends.length > 1 ? 's' : ''} · QR code et code d’ami · tenue {(p.outfitVisibility ?? 'private') === 'private' ? 'privée' : 'visible par mes amis'}</span></span>
+            {friends.data.incoming.length > 0 && <span className="count-dot">{friends.data.incoming.length}</span>}
           </button>
         </div>
         {streakOpen && <StreakSheet onClose={() => setStreakOpen(false)} />}

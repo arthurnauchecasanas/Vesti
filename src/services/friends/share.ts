@@ -1,0 +1,88 @@
+/** Builds what I show my friends (series + today's outfit) and reads what they show me. */
+import type { AppState, Garment, OutfitItems, Slot } from '../../domain/types';
+import { addDays, reconcile } from '../streak/streak';
+import { streakOf } from '../../store/store';
+import { todayKey } from '../../lib/util';
+import type { FriendShare, SharedOutfit, SharedPiece, SharedStreak } from './types';
+
+const THUMB = 160;
+
+/** Shrinks a photo to a small thumbnail so a shared outfit stays light. */
+async function thumbnail(dataUrl: string): Promise<string | undefined> {
+  try {
+    const img = new Image();
+    img.src = dataUrl;
+    await img.decode();
+    const scale = Math.min(1, THUMB / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = c.getContext('2d');
+    if (!ctx) return undefined;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.7);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Today's outfit: the one worn today, else the look of the day. */
+export function todaysOutfit(state: AppState) {
+  const today = todayKey();
+  return state.outfits.find((o) => o.wornAt && todayKey(new Date(o.wornAt)) === today)
+    ?? (state.todayDate === today ? state.outfits.find((o) => o.id === state.todayOutfitId) : undefined);
+}
+
+export function sharedStreak(state: AppState): SharedStreak {
+  const today = todayKey();
+  const s = reconcile(streakOf(state), today);
+  const week = new Set(Array.from({ length: 7 }, (_, i) => addDays(today, -i)));
+  const kept = [...s.days, ...s.frozenDays].sort();
+  return { current: s.current, best: s.best, patch: s.patch, days: s.days.filter((d) => week.has(d)), lastDay: kept.at(-1) ?? null };
+}
+
+/** Series as it stands today: a series not extended since before yesterday is over. */
+export function liveCurrent(s: SharedStreak): number {
+  return s.lastDay && s.lastDay >= addDays(todayKey(), -1) ? s.current : 0;
+}
+
+export async function buildShare(state: AppState): Promise<FriendShare> {
+  const p = state.profile;
+  const streak = p.shareStreak === false ? null : sharedStreak(state);
+  const outfitPrivate = (p.outfitVisibility ?? 'private') === 'private';
+  const o = outfitPrivate ? undefined : todaysOutfit(state);
+  let outfit: SharedOutfit | null = null;
+  if (o) {
+    const get = (id?: string) => (id ? state.wardrobe.find((g) => g.id === id) : undefined);
+    const slots: [Slot, Garment | undefined][] = [
+      ['outerwear', get(o.items.outerwear)], ['top', get(o.items.top)], ['bottom', get(o.items.bottom)], ['shoes', get(o.items.shoes)],
+      ...o.items.accessories.slice(0, 3).map((id) => ['accessory', get(id)] as [Slot, Garment | undefined]),
+    ];
+    const pieces: SharedPiece[] = [];
+    for (const [slot, g] of slots) {
+      if (!g) continue;
+      pieces.push({ slot, name: g.name, subtype: g.subtype, color: g.color, colorHex: g.colorHex, ...(g.photo ? { photo: await thumbnail(g.photo) } : {}) });
+    }
+    if (pieces.length) outfit = { date: todayKey(), title: o.title, pieces };
+  }
+  return { streak, outfit, outfitPrivate };
+}
+
+/** A shared outfit as pseudo-garments + items, so OutfitBoard can draw it. */
+export function boardOf(outfit: SharedOutfit): { items: OutfitItems; garments: Garment[] } {
+  const garments: Garment[] = outfit.pieces.map((p, i) => ({
+    id: `shared-${i}`, name: p.name, category: p.slot === 'accessory' ? 'accessory' : p.slot, subtype: p.subtype, color: p.color, colorHex: p.colorHex,
+    photo: p.photo, styles: [], warmth: 2, formality: 3, wearCount: 0, createdAt: '',
+  }));
+  const id = (slot: Slot) => garments.find((g, i) => outfit.pieces[i].slot === slot)?.id;
+  return {
+    garments,
+    items: { top: id('top') ?? '', bottom: id('bottom') ?? '', shoes: id('shoes') ?? '', outerwear: id('outerwear'),
+      accessories: garments.filter((_, i) => outfit.pieces[i].slot === 'accessory').map((g) => g.id) },
+  };
+}
+
+/** Is this shared outfit from today (or yesterday, for friends in another time zone)? */
+export const isFresh = (o: SharedOutfit | null | undefined) => !!o && o.date >= addDays(todayKey(), -1);

@@ -8,9 +8,10 @@ import { cx } from '../lib/util';
  * With a coat/jacket: outer layer tall on the left, top + bottom on the right, shoes & accessories below.
  * Without: top + shoes on the left, bottom tall on the right, accessories below.
  */
-export function OutfitBoard({ items, compact, labels }: { items: OutfitItems; compact?: boolean; labels?: boolean }) {
+export function OutfitBoard({ items, compact, labels, garments }: { items: OutfitItems; compact?: boolean; labels?: boolean; garments?: Garment[] }) {
   const { state } = useVesti();
-  const get = (id?: string) => (id ? state.wardrobe.find((g) => g.id === id) : undefined);
+  const pool = garments ?? state.wardrobe; // a friend's outfit brings its own pieces
+  const get = (id?: string) => (id ? pool.find((g) => g.id === id) : undefined);
   const top = get(items.top), bottom = get(items.bottom), shoes = get(items.shoes), outer = get(items.outerwear);
   const acc = (items.accessories.map(get).filter(Boolean) as Garment[]).slice(0, compact ? 2 : 3);
   const tile = (g: Garment | undefined, area: string) => g && (

@@ -14,12 +14,15 @@ import { Onboarding } from './screens/Onboarding';
 import { cx } from './lib/util';
 import { applyTheme, useAppearance } from './lib/theme';
 import { themeChoice } from './services/streak/theme';
+import { FriendsProvider, useFriends } from './store/friends';
+import { FriendsSheet } from './components/FriendsSheet';
 
 const TAB_HASH: Record<Tab, string> = { home: 'accueil', wardrobe: 'dressing', scan: 'scanner', stats: 'statistiques', profile: 'profil' };
 const fromHash = (): Tab => (Object.entries(TAB_HASH).find(([, h]) => `#${h}` === location.hash)?.[0] as Tab) ?? 'home';
 
 function Shell() {
   const { state, toasts } = useVesti();
+  const friends = useFriends();
   const [tab, setTab] = useState<Tab>(fromHash);
   const [outfitId, setOutfitId] = useState<string | null>(null);
   const [garmentId, setGarmentId] = useState<string | null>(null);
@@ -62,6 +65,7 @@ function Shell() {
           {outfitId && <OutfitDetail id={outfitId} onClose={() => setOutfitId(null)} />}
           {garmentId && <GarmentEditor id={garmentId} onClose={() => setGarmentId(null)} />}
           {!state.onboarded && <Onboarding onDone={(t) => nav.go(t)} />}
+          {friends.sheet.open && state.onboarded && <FriendsSheet key={friends.sheet.friendId ?? friends.sheet.code ?? 'friends'} />}
           <div className="toasts" aria-live="polite">
             {toasts.map((t) => <div key={t.id} className={cx('toast', t.tone === 'error' && 'error')}>{t.text}</div>)}
           </div>
@@ -74,7 +78,7 @@ function Shell() {
 /** Each account (or the guest) gets its own store, rebuilt when the user logs in or out. */
 function Accounted() {
   const { session, expire } = useAuth();
-  return <VestiProvider key={session?.user.id ?? 'guest'} account={session} onExpired={expire}><Shell /></VestiProvider>;
+  return <VestiProvider key={session?.user.id ?? 'guest'} account={session} onExpired={expire}><FriendsProvider><Shell /></FriendsProvider></VestiProvider>;
 }
 
 export default function App() {

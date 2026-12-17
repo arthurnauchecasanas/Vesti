@@ -85,6 +85,10 @@ export interface Profile {
   layering: boolean;
   /** Colour name driving the app theme; null = original beige theme. */
   themeColor?: string | null;
+  /** Who sees my outfit of the day: only me (default) or my friends. */
+  outfitVisibility?: 'private' | 'friends';
+  /** My friends see my series and can compare it with theirs (default: yes). */
+  shareStreak?: boolean;
 }
 
 export type WeatherCondition = 'soleil' | 'nuageux' | 'pluie' | 'froid' | 'neige';
