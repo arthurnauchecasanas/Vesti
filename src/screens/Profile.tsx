@@ -60,7 +60,7 @@ export function Profile() {
           </button>
           <button className="list-row" onClick={() => nav.openStats()}>
             <ChartColumn size={22} />
-            <span className="grow"><b>Mes statistiques</b><br /><span className="muted small">{state.wardrobe.length} vêtement{state.wardrobe.length > 1 ? 's' : ''} · {state.generatedCount} tenue{state.generatedCount > 1 ? 's' : ''} générée{state.generatedCount > 1 ? 's' : ''} · les plus portés, palette</span></span>
+            <span className="grow"><b>Mes statistiques</b><br /><span className="muted small">{state.wardrobe.length} vêtement{state.wardrobe.length > 1 ? 's' : ''} · {state.generatedCount} tenue{state.generatedCount > 1 ? 's' : ''} générée{state.generatedCount > 1 ? 's' : ''}</span></span>
             <ChevronRight size={18} className="muted" />
           </button>
         </div>
