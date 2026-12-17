@@ -13,4 +13,3 @@ export async function friendsBackend(): Promise<FriendsBackend> {
   if (import.meta.env.MODE !== 'artifact' && (await friendsToken())) return (online ??= new SupabaseFriends());
   return (demo ??= new DemoFriends());
 }
-export * from './username';

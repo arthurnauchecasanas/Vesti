@@ -4,7 +4,7 @@ import { useAuth } from '../store/auth';
 import { AccountSheet, type AccountMode } from '../components/AccountSheet';
 import { AvatarSheet } from '../components/AvatarSheet';
 import { Avatar } from '../components/Avatar';
-import { UsernameEditor, WardrobeVisibilityField } from '../components/People';
+import { WardrobeVisibilityField } from '../components/People';
 import { hasProfanity } from '../lib/profanity';
 import { useVesti, streakOf } from '../store/store';
 import { Chip, Logo, Segmented, Switch } from '../components/ui';
@@ -58,7 +58,6 @@ export function Settings({ onClose }: { onClose: () => void }) {
               <span className="grow"><b>Photo de profil</b><br /><span className="muted small">{p.avatar ? 'Changer ou retirer ta photo' : 'Ajoute une photo depuis la caméra ou ta galerie'}</span></span>
               <ChevronRight size={18} className="muted" />
             </button>
-            <UsernameEditor />
             <label className="list-row">
               <span className="grow"><b>Prénom</b></span>
               <input className="input settings-input" value={p.name} onChange={(e) => (hasProfanity(e.target.value) ? toast('Pas de gros mots dans ton prénom.', 'error') : set({ name: e.target.value }))} placeholder="Ton prénom" maxLength={30} aria-label="Prénom" />

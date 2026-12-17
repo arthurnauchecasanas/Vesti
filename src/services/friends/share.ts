@@ -83,7 +83,8 @@ export async function buildShare(state: AppState): Promise<FriendShare> {
   const outfitPrivate = (p.outfitVisibility ?? 'private') === 'private';
   const o = outfitPrivate ? undefined : todaysOutfit(state);
   const outfit = o ? await sharedOutfitOf(state, o) : null;
-  const wardrobeVisibility = p.wardrobeVisibility ?? 'private';
+  // 'public' belonged to the people search, which is gone: such a wardrobe is shown to friends only.
+  const wardrobeVisibility = (p.wardrobeVisibility ?? 'private') === 'private' ? 'private' : 'friends';
   const wardrobe = wardrobeVisibility === 'private' ? null : await sharedWardrobe(state);
   return { streak, outfit, outfitPrivate, wardrobe, wardrobeVisibility };
 }

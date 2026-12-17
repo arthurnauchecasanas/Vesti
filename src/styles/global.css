@@ -906,21 +906,7 @@ html.on-netlify { --badge-b: 46px; }
 .screen { padding-bottom: calc(104px + var(--badge-b) + var(--safe-b)); }
 .selbar { bottom: calc(90px + var(--badge-b) + var(--safe-b)); }
 
-/* ── Identifiant, recherche de personnes, dressing partagé ────────────── */
-.un-row .btn { flex: none; }
-.f-me .un-row { padding: 0 0 12px; min-height: 0; border-bottom: 1px solid color-mix(in srgb, var(--lo) 55%, transparent); }
-.un-form { padding: 14px 16px; }
-.f-me .un-form { padding: 0 0 12px; }
-.un-input { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px; }
-.un-input > span { font-weight: 800; color: var(--accent); font-size: 18px; }
-.un-input .input { text-transform: lowercase; }
-.un-bad { color: var(--danger); }
-.people-search { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 16px; border-radius: 16px; box-shadow: var(--inset); }
-.people-search input { flex: 1; border: 0; background: none; outline: 0; font: inherit; font-size: 16px; color: inherit; min-width: 0; }
-.people-results { margin-top: 10px; }
-.people-who { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; min-width: 0; }
-.people-who .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.people-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+/* ── Dressing partagé ────────────── */
 .sw-cats { margin: 0 -20px 12px; }
 .sw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .sw-piece { display: grid; gap: 2px; font-size: 12px; line-height: 1.3; }

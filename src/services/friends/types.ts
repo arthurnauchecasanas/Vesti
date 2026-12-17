@@ -61,8 +61,6 @@ export interface FriendShare {
 export interface Friend {
   id: string;
   name: string;
-  /** Public username (like a Snapchat id), without the @. */
-  username?: string | null;
   code: string;
   since: string;
   share: FriendShare | null;
@@ -72,7 +70,6 @@ export interface FriendRequest {
   id: string;
   userId: string;
   name: string;
-  username?: string | null;
   code: string;
   at: string;
 }
@@ -82,29 +79,6 @@ export interface FriendsData {
   incoming: FriendRequest[];
   outgoing: FriendRequest[];
 }
-
-/** Someone found by searching a username or a name. */
-export interface PersonResult {
-  userId: string;
-  name: string;
-  username: string;
-  code: string;
-  relation: 'none' | 'friend' | 'sent' | 'received' | 'self';
-  wardrobeVisibility: WardrobeVisibility;
-}
-
-/** A profile opened from the search: their wardrobe only if they show it to everyone (or to me, a friend). */
-export interface PublicProfile {
-  userId: string;
-  name: string;
-  username: string;
-  code: string;
-  relation: PersonResult['relation'];
-  wardrobeVisibility: WardrobeVisibility;
-  wardrobe: SharedGarment[] | null;
-}
-
-export type UsernameResult = 'ok' | 'taken' | 'invalid';
 
 export type SendResult = 'sent' | 'accepted' | 'already_sent' | 'already_friends' | 'self' | 'not_found' | 'too_many';
 
@@ -119,13 +93,6 @@ export interface FriendsBackend {
   remove(friendId: string): Promise<void>;
   /** Publishes my series, today's outfit and my wardrobe, each as my privacy settings allow. */
   publish(share: FriendShare): Promise<void>;
-  /** My username (null until chosen). */
-  myUsername(): Promise<string | null>;
-  setUsername(username: string): Promise<UsernameResult>;
-  /** People whose username or name starts with the query (2 characters at least). */
-  search(query: string): Promise<PersonResult[]>;
-  /** A profile from the search, with the wardrobe when it is visible to me. */
-  profile(userId: string): Promise<PublicProfile | null>;
   /** Called when the data changed without the app asking (demo: a friend accepted). */
   subscribe(listener: () => void): () => void;
 }

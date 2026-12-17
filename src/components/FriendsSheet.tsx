@@ -12,7 +12,7 @@ import { formatCode, inviteLink, normalizeCode, isValidCode, type Friend } from 
 import { boardOf, isFresh, liveCurrent, sharedStreak } from '../services/friends/share';
 import { addDays, type PatchId } from '../services/streak/streak';
 import { cx, todayKey } from '../lib/util';
-import { LockedWardrobe, PeopleSearch, PersonPage, SharedWardrobe, UsernameEditor, WardrobeVisibilityField } from './People';
+import { LockedWardrobe, SharedWardrobe, WardrobeVisibilityField } from './People';
 
 const AVATAR = ['#c8553d', '#2a6f97', '#6a994e', '#9d4edd', '#e09f3e', '#33658a', '#b56576', '#3a7d44'];
 export const avatarColor = (s: string) => AVATAR[[...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % AVATAR.length];
@@ -35,16 +35,13 @@ const since = (iso: string) => {
 export function FriendsSheet() {
   const f = useFriends();
   const [friendId, setFriendId] = useState<string | null>(f.sheet.friendId);
-  const [personId, setPersonId] = useState<string | null>(null);
-  // A person found in the search becomes a friend page as soon as they are a friend.
-  const friend = f.data.friends.find((x) => x.id === (friendId ?? personId)) ?? null;
-  const open = (id: string) => { if (f.data.friends.some((x) => x.id === id)) setFriendId(id); else setPersonId(id); };
-  const back = () => { setFriendId(null); setPersonId(null); };
-  useEffect(() => { document.querySelector('.sheet-body')?.scrollTo({ top: 0 }); }, [friendId, personId]);
-  const title = friend ? friend.name : personId ? 'Profil' : null;
+  const friend = f.data.friends.find((x) => x.id === friendId) ?? null;
+  const back = () => setFriendId(null);
+  useEffect(() => { document.querySelector('.sheet-body')?.scrollTo({ top: 0 }); }, [friendId]);
+  const title = friend ? friend.name : null;
   return (
     <Sheet title={title ? <button className="f-back" onClick={back}><ChevronLeft size={20} />{title}</button> : 'Mes amis'} onClose={f.closeSheet}>
-      {friend ? <FriendPage friend={friend} onGone={back} /> : personId ? <PersonPage userId={personId} /> : <FriendsHome onOpen={open} />}
+      {friend ? <FriendPage friend={friend} onGone={back} /> : <FriendsHome onOpen={setFriendId} />}
     </Sheet>
   );
 }
@@ -87,7 +84,6 @@ function FriendsHome({ onOpen }: { onOpen: (id: string) => void }) {
       )}
 
       <section className="card f-me">
-        <UsernameEditor compact />
         <div className="f-me-head">
           <span className="grow"><b>Mon code d’ami</b><br /><span className="muted small">Fais-le scanner ou envoie-le à tes amis</span></span>
           <button className="icon-btn" onClick={() => setShowQr(!showQr)} aria-label={showQr ? 'Masquer le QR code' : 'Afficher le QR code'}><QrIcon size={18} /></button>
@@ -102,7 +98,6 @@ function FriendsHome({ onOpen }: { onOpen: (id: string) => void }) {
 
       <section className="section">
         <div className="section-head"><h2 className="h2">Ajouter un ami</h2></div>
-        <PeopleSearch onOpen={onOpen} />
         {f.sheet.code && input && <p className="muted small" style={{ margin: '-6px 0 10px' }}>Invitation reçue : vérifie le code et ajoute ton ami.</p>}
         <button className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={() => setScan(true)}><ScanLine size={18} /> Scanner son QR code</button>
         <form className="f-add" onSubmit={submit}>
@@ -120,7 +115,7 @@ function FriendsHome({ onOpen }: { onOpen: (id: string) => void }) {
             {f.data.incoming.map((r) => (
               <div className="list-row" key={r.id}>
                 <FriendAvatar name={r.name} size={40} />
-                <span className="grow"><b>{r.name || 'Sans prénom'}</b><br /><span className="muted small">{r.username ? `@${r.username}` : formatCode(r.code)} veut être ton ami</span></span>
+                <span className="grow"><b>{r.name || 'Sans prénom'}</b><br /><span className="muted small">{formatCode(r.code)} veut être ton ami</span></span>
                 <button className="icon-btn f-ok" onClick={() => f.respond(r.id, true)} aria-label={`Accepter ${r.name}`}><Check size={18} /></button>
                 <button className="icon-btn" onClick={() => f.respond(r.id, false)} aria-label={`Refuser ${r.name}`}><X size={18} /></button>
               </div>
@@ -184,7 +179,7 @@ function FriendRow({ friend, onOpen }: { friend: Friend; onOpen: () => void }) {
     <button className="list-row f-row" onClick={onOpen}>
       <FriendAvatar name={friend.name} />
       <span className="grow">
-        <b>{friend.name || formatCode(friend.code)}</b>{friend.username && <span className="muted small"> @{friend.username}</span>}<br />
+        <b>{friend.name || formatCode(friend.code)}</b><br />
         <span className="muted small f-meta">
           {s?.streak ? <StreakPill current={liveCurrent(s.streak)} patch={s.streak.patch} /> : <span>Série masquée</span>}
           <span>{o ? 'Tenue du jour publiée' : s?.outfitPrivate ? <><Lock size={11} /> Tenue privée</> : 'Pas de tenue aujourd’hui'}</span>
@@ -215,7 +210,7 @@ function FriendPage({ friend, onGone }: { friend: Friend; onGone: () => void }) 
     <>
       <div className="f-head">
         <FriendAvatar name={friend.name} size={56} />
-        <div className="grow"><b className="f-name">{friend.name}</b><p className="muted small" style={{ margin: 0 }}>{friend.username ? `@${friend.username}` : formatCode(friend.code)} · {since(friend.since)}</p></div>
+        <div className="grow"><b className="f-name">{friend.name}</b><p className="muted small" style={{ margin: 0 }}>{formatCode(friend.code)} · {since(friend.since)}</p></div>
         <button className="icon-btn f-ok" aria-label={`Écrire à ${friend.name}`} onClick={() => { f.closeSheet(); chat.open(friend.id); }}><MessageCircle size={19} /></button>
       </div>
 
