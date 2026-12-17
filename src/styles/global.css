@@ -424,9 +424,9 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 :root {
   --card: var(--bg);
   --serif: var(--sans);
-  --hi: rgba(255, 255, 255, .92);
-  --lo: color-mix(in srgb, var(--bg) 80%, #3a3f55);
-  --raise: 7px 7px 16px var(--lo), -7px -7px 16px var(--hi);
+  --hi: rgba(255, 255, 255, .8);
+  --lo: color-mix(in srgb, var(--bg) 85%, #3a3f55);
+  --raise: 6px 6px 14px var(--lo), -6px -6px 14px var(--hi);
   --raise-sm: 4px 4px 9px var(--lo), -4px -4px 9px var(--hi);
   --raise-xs: 2px 2px 5px var(--lo), -2px -2px 5px var(--hi);
   --raise-lg: 14px 14px 32px var(--lo), -12px -12px 28px var(--hi);
@@ -665,12 +665,12 @@ body { background: var(--bg); }
 html[data-theme="dark"] {
   color-scheme: dark;
   --bg: #1f2127; --paper: #1f2127; --cream: #24262d; --sand: #3a3d47; --linen: #23252b; --look2: #23252b;
-  --taupe: #6f727d; --brown: #6b9cf5; --ink: #e9eaef; --ink-2: #c3c6cf; --muted: #979aa6; --line: #30323a; --stage: #1f2127;
+  --taupe: #6f727d; --brown: #6b9cf5; --ink: #dcdee4; --ink-2: #b9bcc6; --muted: #979aa6; --line: #30323a; --stage: #1f2127;
   --btn: #4a4e5a; --on-btn: #fff;
   --ok: #8cc485;
   --danger: #ff8a75;
   --hi: color-mix(in srgb, var(--bg) 86%, #fff);
-  --lo: color-mix(in srgb, var(--bg) 35%, #000);
+  --lo: color-mix(in srgb, var(--bg) 45%, #000);
   --knob: linear-gradient(145deg, color-mix(in srgb, var(--bg) 45%, #fff), color-mix(in srgb, var(--bg) 70%, #fff));
 }
 html[data-theme="dark"] .logo-img { filter: invert(1); }
@@ -948,3 +948,8 @@ html.on-netlify { --badge-b: 46px; }
 .swatch-row .swatch { width: 14px; height: 14px; }
 .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .occasion .occasion-head { margin-bottom: 14px; }
+
+/* Plus d'air entre les blocs : une chose à la fois. */
+.section { margin-top: 38px; }
+.section-head { margin-bottom: 16px; }
+.muted.small { line-height: 1.45; }
