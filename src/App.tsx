@@ -12,6 +12,7 @@ import { Profile } from './screens/Profile';
 import { OutfitDetail } from './screens/OutfitDetail';
 import { GarmentEditor } from './screens/GarmentEditor';
 import { Settings } from './screens/Settings';
+import { StatsPage } from './screens/Stats';
 import { Onboarding } from './screens/Onboarding';
 import { cx } from './lib/util';
 import { applyTheme, useAppearance } from './lib/theme';
@@ -20,7 +21,7 @@ import { FriendsProvider, useFriends } from './store/friends';
 import { FriendsSheet } from './components/FriendsSheet';
 
 const TAB_HASH: Record<Tab, string> = { home: 'accueil', wardrobe: 'dressing', scan: 'scanner', messages: 'messages', profile: 'profil' };
-// Old links to the statistics tab now land on Profile, where the statistics moved.
+// Old links to the statistics tab land on Profile, which opens the statistics page.
 const fromHash = (): Tab => location.hash === '#statistiques' ? 'profile' : (Object.entries(TAB_HASH).find(([, h]) => `#${h}` === location.hash)?.[0] as Tab) ?? 'home';
 
 function Shell() {
@@ -31,6 +32,7 @@ function Shell() {
   const [outfitId, setOutfitId] = useState<string | null>(null);
   const [garmentId, setGarmentId] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
+  const [stats, setStats] = useState(() => location.hash === '#statistiques');
 
   // Theme follows the favourite colour chosen in Profile (explicit choice first, else the first favourite).
   const themeHex = themeChoice(state).hex;
@@ -38,7 +40,7 @@ function Shell() {
   useEffect(() => { applyTheme(themeHex, dark); }, [themeHex, dark]);
 
   useEffect(() => {
-    const on = () => setTab(fromHash());
+    const on = () => { setTab(fromHash()); if (location.hash === '#statistiques') setStats(true); };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -47,20 +49,21 @@ function Shell() {
   chatClose.current = chat.close;
   const nav = useMemo(() => ({
     go: (t: Tab) => {
-      setOutfitId(null); setGarmentId(null); setSettings(false); chatClose.current(); setTab(t);
+      setOutfitId(null); setGarmentId(null); setSettings(false); setStats(false); chatClose.current(); setTab(t);
       try { history.replaceState(null, '', `#${TAB_HASH[t]}`); } catch { /* sandboxed */ }
       document.querySelector('.screen')?.scrollTo({ top: 0 });
     },
     openOutfit: (id: string) => setOutfitId(id),
     openGarment: (id: string) => setGarmentId(id),
     openSettings: () => setSettings(true),
+    openStats: () => setStats(true),
   }), []);
 
   return (
     <NavContext.Provider value={nav}>
       <div className="stage">
         <div className="device">
-          <OverlayContext.Provider value={!!outfitId || !!garmentId || settings || !!chat.openId}>
+          <OverlayContext.Provider value={!!outfitId || !!garmentId || settings || stats || !!chat.openId}>
           <main className="screen" key={tab}>
             {tab === 'home' && <Home />}
             {tab === 'wardrobe' && <Wardrobe />}
@@ -72,6 +75,7 @@ function Shell() {
           <TabBar tab={tab} onChange={nav.go} />
           {chat.openId && state.onboarded && <ChatPage />}
           {settings && <Settings onClose={() => setSettings(false)} />}
+          {stats && <StatsPage onClose={() => setStats(false)} />}
           {outfitId && <OutfitDetail id={outfitId} onClose={() => setOutfitId(null)} />}
           {garmentId && <GarmentEditor id={garmentId} onClose={() => setGarmentId(null)} />}
           {!state.onboarded && <Onboarding onDone={(t) => nav.go(t)} />}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Users, Camera, Settings, ChevronRight, Check } from 'lucide-react';
+import { Users, Camera, Settings, ChevronRight, Check, ChartColumn } from 'lucide-react';
 import { useFriends } from '../store/friends';
 import { hasProfanity } from '../lib/profanity';
 import { useVesti, streakOf } from '../store/store';
@@ -14,7 +14,6 @@ import { Patch } from '../components/Patch';
 import { StreakSheet } from '../components/StreakSheet';
 import { patchState } from '../services/streak/streak';
 import { todayKey } from '../lib/util';
-import { Stats } from './Stats';
 
 export function Profile() {
   const { state, dispatch, storageWarning, toast } = useVesti();
@@ -59,11 +58,14 @@ export function Profile() {
             <span className="grow"><b>Mes amis</b><br /><span className="muted small">{friends.data.friends.length} ami{friends.data.friends.length > 1 ? 's' : ''} · QR code et code d’ami · tenue {(p.outfitVisibility ?? 'private') === 'private' ? 'privée' : 'visible par mes amis'}</span></span>
             {friends.data.incoming.length > 0 && <span className="count-dot">{friends.data.incoming.length}</span>}
           </button>
+          <button className="list-row" onClick={() => nav.openStats()}>
+            <ChartColumn size={22} />
+            <span className="grow"><b>Mes statistiques</b><br /><span className="muted small">{state.wardrobe.length} vêtement{state.wardrobe.length > 1 ? 's' : ''} · {state.generatedCount} tenue{state.generatedCount > 1 ? 's' : ''} générée{state.generatedCount > 1 ? 's' : ''} · les plus portés, palette</span></span>
+            <ChevronRight size={18} className="muted" />
+          </button>
         </div>
         {streakOpen && <StreakSheet onClose={() => setStreakOpen(false)} />}
       </section>
-
-      <Stats embedded />
 
       <section className="section">
         <div className="section-head"><h2 className="h2">Mon style</h2></div>
