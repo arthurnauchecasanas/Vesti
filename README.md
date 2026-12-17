@@ -79,9 +79,9 @@ le moteur local prend le relais et l'interface l'indique (« Moteur local »).
 de pièces, par style et par couleur. Il évolue avec « J'aime / Pas pour moi », les sauvegardes et
 « Je la porte aujourd'hui ». Ce résumé est envoyé à Claude et utilisé par le moteur local.
 
-### Série et flamme quotidienne
+### Série et patchs brodés
 
-`src/services/streak/streak.ts` (logique pure, testée par `npm test`). Un jour compte dès une action légère : ouvrir une tenue, aimer, sauvegarder, porter, ajouter ou modifier une pièce. Jours calculés en heure locale ; un jour manqué remet la série à zéro, sauf si des gels la couvrent (1 gel tous les 7 jours de série, 2 au maximum, utilisés automatiquement). Paliers 3, 7, 14, 30, 60, 100, 200 et 365 jours : badges, styles de flamme, thèmes « Flamme » et « Or ». La flamme prend toujours la couleur du thème. La série est enregistrée dans l'état de l'app, donc synchronisée avec le compte.
+`src/services/streak/streak.ts` (logique pure, testée par `npm test`). Un jour compte dès une action légère : ouvrir une tenue, aimer, sauvegarder, porter, ajouter ou modifier une pièce. Jours calculés en heure locale ; un jour manqué remet la série à zéro, sauf si des gels la couvrent (1 gel tous les 7 jours de série, 2 au maximum, utilisés automatiquement). Paliers 3, 7, 14, 30, 60, 100, 200 et 365 jours : badges, un nouveau patch brodé à chaque palier (`src/components/Patch.tsx`, SVG avec bord de feutre et texture de fils), thèmes « Mandarine » et « Or ». Une partie des patchs prend la couleur du thème. La série est enregistrée dans l'état de l'app, donc synchronisée avec le compte.
 
 ## Ce qu'il faut configurer
 
