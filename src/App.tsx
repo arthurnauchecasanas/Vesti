@@ -13,6 +13,7 @@ import { OutfitDetail } from './screens/OutfitDetail';
 import { GarmentEditor } from './screens/GarmentEditor';
 import { Settings, type SettingsSection } from './screens/Settings';
 import { StatsPage } from './screens/Stats';
+import { SavedLooksPage } from './screens/SavedLooks';
 import { Onboarding } from './screens/Onboarding';
 import { cx } from './lib/util';
 import { applyTheme, useAppearance } from './lib/theme';
@@ -33,6 +34,7 @@ function Shell() {
   const [garmentId, setGarmentId] = useState<string | null>(null);
   const [settings, setSettings] = useState<SettingsSection | 'hub' | false>(false);
   const [stats, setStats] = useState(() => location.hash === '#statistiques');
+  const [savedOpen, setSavedOpen] = useState(false);
 
   // Theme follows the favourite colour chosen in Profile (explicit choice first, else the first favourite).
   const themeHex = themeChoice(state).hex;
@@ -49,7 +51,7 @@ function Shell() {
   chatClose.current = chat.close;
   const nav = useMemo(() => ({
     go: (t: Tab) => {
-      setOutfitId(null); setGarmentId(null); setSettings(false); setStats(false); chatClose.current(); setTab(t);
+      setOutfitId(null); setGarmentId(null); setSettings(false); setStats(false); setSavedOpen(false); chatClose.current(); setTab(t);
       try { history.replaceState(null, '', `#${TAB_HASH[t]}`); } catch { /* sandboxed */ }
       document.querySelector('.screen')?.scrollTo({ top: 0 });
     },
@@ -57,13 +59,14 @@ function Shell() {
     openGarment: (id: string) => setGarmentId(id),
     openSettings: (section?: SettingsSection) => setSettings(section ?? 'hub'),
     openStats: () => setStats(true),
+    openSaved: () => setSavedOpen(true),
   }), []);
 
   return (
     <NavContext.Provider value={nav}>
       <div className="stage">
         <div className="device">
-          <OverlayContext.Provider value={!!outfitId || !!garmentId || !!settings || stats || !!chat.openId}>
+          <OverlayContext.Provider value={!!outfitId || !!garmentId || !!settings || stats || savedOpen || !!chat.openId}>
           <main className="screen" key={tab}>
             {tab === 'home' && <Home />}
             {tab === 'wardrobe' && <Wardrobe />}
@@ -76,6 +79,7 @@ function Shell() {
           {chat.openId && state.onboarded && <ChatPage />}
           {settings && <Settings key={settings} initial={settings === 'hub' ? undefined : settings} onClose={() => setSettings(false)} />}
           {stats && <StatsPage onClose={() => setStats(false)} />}
+          {savedOpen && <SavedLooksPage onClose={() => setSavedOpen(false)} />}
           {outfitId && <OutfitDetail id={outfitId} onClose={() => setOutfitId(null)} />}
           {garmentId && <GarmentEditor id={garmentId} onClose={() => setGarmentId(null)} />}
           {!state.onboarded && <Onboarding onDone={(t) => nav.go(t)} />}

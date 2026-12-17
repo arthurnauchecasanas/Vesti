@@ -953,3 +953,7 @@ html.on-netlify { --badge-b: 46px; }
 .section { margin-top: 38px; }
 .section-head { margin-bottom: 16px; }
 .muted.small { line-height: 1.45; }
+
+/* Looks sauvegardés : une grille sur leur propre page (bouton dans Profil). */
+.saved-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; }
+.saved-grid .mini { width: auto; }

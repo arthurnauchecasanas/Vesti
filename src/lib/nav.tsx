@@ -9,9 +9,10 @@ export interface Nav {
   /** Opens the settings list, or one settings page directly. */
   openSettings: (section?: SettingsSection) => void;
   openStats: () => void;
+  openSaved: () => void;
 }
-export const NavContext = createContext<Nav>({ go: () => {}, openOutfit: () => {}, openGarment: () => {}, openSettings: () => {}, openStats: () => {} });
+export const NavContext = createContext<Nav>({ go: () => {}, openOutfit: () => {}, openGarment: () => {}, openSettings: () => {}, openStats: () => {}, openSaved: () => {} });
 export const useNav = () => useContext(NavContext);
 
-/** True while a full-screen page (outfit, garment, settings, statistics) covers the tabs. */
+/** True while a full-screen page (outfit, garment, settings, statistics, saved looks) covers the tabs. */
 export const OverlayContext = createContext(false);

@@ -24,12 +24,12 @@ export function SourceBadge({ o }: { o: Outfit }) {
     : <span className="source local"><Cpu size={13} /> Moteur local</span>;
 }
 
-export function MiniOutfit({ o, onOpen }: { o: Outfit; onOpen: () => void }) {
+export function MiniOutfit({ o, onOpen, hideSaved }: { o: Outfit; onOpen: () => void; hideSaved?: boolean }) {
   return (
     <button className="mini" onClick={onOpen}>
       <div className="frame"><OutfitBoard items={o.items} compact /></div>
       {o.name && <p className="t">{o.name}</p>}
-      {o.saved && <p className="s"><Heart size={12} fill="currentColor" /> Sauvegardé</p>}
+      {o.saved && !hideSaved && <p className="s"><Heart size={12} fill="currentColor" /> Sauvegardé</p>}
     </button>
   );
 }
@@ -58,7 +58,6 @@ export function Home() {
   }, [state.onboarded, cleanReady, today, generate, state.outfits.length]);
 
   const inspirations = state.outfits.filter((o) => o.id !== today?.id && !o.saved && o.feedback !== 'dislike' && !hasDirty(o)).slice(0, 6);
-  const saved = state.outfits.filter((o) => o.saved);
   const name = state.profile.name.trim();
 
   const more = async () => { dispatch({ type: 'checkIn' }); setMoreBusy(true); await generate({ count: 3 }); setMoreBusy(false); };
@@ -162,15 +161,6 @@ export function Home() {
           <div className="rail">
             {moreBusy && [0, 1].map((i) => <div key={i} className="mini"><div className="loading-board" style={{ aspectRatio: '1/1.15' }} /></div>)}
             {inspirations.map((o) => <MiniOutfit key={o.id} o={o} onOpen={() => nav.openOutfit(o.id)} />)}
-          </div>
-        </section>
-      )}
-
-      {ready.ready && saved.length > 0 && (
-        <section className="section">
-          <div className="section-head"><h2 className="h2">Looks sauvegardés</h2><span className="muted small">{saved.length}</span></div>
-          <div className="rail">
-            {saved.map((o) => <MiniOutfit key={o.id} o={o} onOpen={() => nav.openOutfit(o.id)} />)}
           </div>
         </section>
       )}

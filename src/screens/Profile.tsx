@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Users, Camera, Settings, ChevronRight, ChartColumn, Shirt, Palette } from 'lucide-react';
+import { Users, Camera, Settings, ChevronRight, ChartColumn, Shirt, Palette, Heart } from 'lucide-react';
 import { useFriends } from '../store/friends';
 import { hasProfanity } from '../lib/profanity';
 import { useVesti, streakOf } from '../store/store';
@@ -20,6 +20,7 @@ export function Profile() {
   const p = state.profile;
   const set = (patch: Partial<typeof p>) => dispatch({ type: 'profile', profile: patch });
   const streak = streakOf(state);
+  const savedCount = state.outfits.filter((o) => o.saved).length;
   const [streakOpen, setStreakOpen] = useState(false);
 
   return (
@@ -56,6 +57,11 @@ export function Profile() {
           <button className="list-row" onClick={() => nav.openStats()}>
             <ChartColumn size={22} />
             <span className="grow"><b>Mes statistiques</b><br /><span className="muted small">{state.wardrobe.length} vêtement{state.wardrobe.length > 1 ? 's' : ''} · {state.generatedCount} tenue{state.generatedCount > 1 ? 's' : ''} générée{state.generatedCount > 1 ? 's' : ''}</span></span>
+            <ChevronRight size={18} className="muted" />
+          </button>
+          <button className="list-row" onClick={() => nav.openSaved()}>
+            <Heart size={22} />
+            <span className="grow"><b>Mes looks sauvegardés</b><br /><span className="muted small">{savedCount ? `${savedCount} look${savedCount > 1 ? 's' : ''}` : 'Aucun pour l’instant'}</span></span>
             <ChevronRight size={18} className="muted" />
           </button>
         </div>
