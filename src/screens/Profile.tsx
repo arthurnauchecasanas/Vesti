@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Users, Camera, Settings, ChevronRight, Check } from 'lucide-react';
 import { useFriends } from '../store/friends';
+import { hasProfanity } from '../lib/profanity';
 import { useVesti, streakOf } from '../store/store';
 import { useNav } from '../lib/nav';
 import { Chip } from '../components/ui';
@@ -16,7 +17,7 @@ import { todayKey } from '../lib/util';
 import { Stats } from './Stats';
 
 export function Profile() {
-  const { state, dispatch, storageWarning } = useVesti();
+  const { state, dispatch, storageWarning, toast } = useVesti();
   const nav = useNav();
   const [avatarOpen, setAvatarOpen] = useState(false);
   const friends = useFriends();
@@ -43,7 +44,7 @@ export function Profile() {
           <span className="avatar-badge"><Camera size={14} /></span>
         </button>
         <label className="field" style={{ margin: 0, flex: 1 }}><span>Prénom</span>
-          <input className="input" value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ton prénom" maxLength={30} />
+          <input className="input" value={p.name} onChange={(e) => (hasProfanity(e.target.value) ? toast('Pas de gros mots dans ton prénom.', 'error') : set({ name: e.target.value }))} placeholder="Ton prénom" maxLength={30} />
         </label>
       </section>
 

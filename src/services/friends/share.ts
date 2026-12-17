@@ -3,6 +3,11 @@ import type { AppState, Garment, Outfit, OutfitItems, Slot } from '../../domain/
 import { addDays, reconcile } from '../streak/streak';
 import { streakOf } from '../../store/store';
 import { todayKey } from '../../lib/util';
+import { hasProfanity } from '../../lib/profanity';
+import { subtypeLabel } from '../../domain/catalog';
+
+/** Names shown to others never carry a swear word: the piece type replaces it. */
+const clean = (name: string, fallback: string) => (hasProfanity(name) ? fallback : name);
 import type { FriendShare, SharedGarment, SharedOutfit, SharedPiece, SharedStreak } from './types';
 
 const THUMB = 160;
@@ -67,9 +72,9 @@ export async function sharedOutfitOf(state: AppState, o: Outfit): Promise<Shared
   const pieces: SharedPiece[] = [];
   for (const [slot, g] of slots) {
     if (!g) continue;
-    pieces.push({ slot, name: g.name, subtype: g.subtype, color: g.color, colorHex: g.colorHex, ...(g.photo ? { photo: await thumbnail(g.photo) } : {}) });
+    pieces.push({ slot, name: clean(g.name, subtypeLabel(g.subtype)), subtype: g.subtype, color: g.color, colorHex: g.colorHex, ...(g.photo ? { photo: await thumbnail(g.photo) } : {}) });
   }
-  return pieces.length ? { date: todayKey(), title: o.title, pieces } : null;
+  return pieces.length ? { date: todayKey(), title: clean(o.title, 'Look du jour'), pieces } : null;
 }
 
 export async function buildShare(state: AppState): Promise<FriendShare> {
@@ -94,8 +99,8 @@ export async function sharedWardrobe(state: AppState): Promise<SharedGarment[]> 
   const out: SharedGarment[] = [];
   for (const g of pieces) {
     out.push({
-      id: g.id, name: g.name, category: g.category, subtype: g.subtype, color: g.color, colorHex: g.colorHex,
-      ...(g.material ? { material: g.material } : {}), ...(g.brand ? { brand: g.brand } : {}), ...(g.favorite ? { favorite: true } : {}),
+      id: g.id, name: clean(g.name, subtypeLabel(g.subtype)), category: g.category, subtype: g.subtype, color: g.color, colorHex: g.colorHex,
+      ...(g.material ? { material: g.material } : {}), ...(g.brand && !hasProfanity(g.brand) ? { brand: g.brand } : {}), ...(g.favorite ? { favorite: true } : {}),
       ...(g.photo ? { photo: await thumbnail(g.photo) } : {}),
     });
   }

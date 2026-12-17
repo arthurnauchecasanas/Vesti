@@ -8,6 +8,7 @@ import { friendsBackend, SEND_MESSAGE, type FriendsBackend, type FriendsData, ty
 import { codeFromLocation, INVITE_HASH } from '../services/friends/code';
 import { buildShare } from '../services/friends/share';
 import { DemoFriends } from '../services/friends/demo';
+import { hasProfanity } from '../lib/profanity';
 
 interface FriendsCtx {
   mode: FriendsBackend['kind'] | null;
@@ -54,7 +55,8 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  const name = state.profile.name.trim();
+  // The name shown to friends; a swear word is never sent (the server would refuse it anyway).
+  const name = hasProfanity(state.profile.name) ? '' : state.profile.name.trim();
   const toastRef = useRef(toast);
   toastRef.current = toast;
 

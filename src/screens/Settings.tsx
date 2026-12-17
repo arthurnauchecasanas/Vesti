@@ -5,6 +5,7 @@ import { AccountSheet, type AccountMode } from '../components/AccountSheet';
 import { AvatarSheet } from '../components/AvatarSheet';
 import { Avatar } from '../components/Avatar';
 import { UsernameEditor, WardrobeVisibilityField } from '../components/People';
+import { hasProfanity } from '../lib/profanity';
 import { useVesti, streakOf } from '../store/store';
 import { Chip, Logo, Segmented, Switch } from '../components/ui';
 import { COLORS, FITS } from '../domain/catalog';
@@ -60,7 +61,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
             <UsernameEditor />
             <label className="list-row">
               <span className="grow"><b>Prénom</b></span>
-              <input className="input settings-input" value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ton prénom" maxLength={30} aria-label="Prénom" />
+              <input className="input settings-input" value={p.name} onChange={(e) => (hasProfanity(e.target.value) ? toast('Pas de gros mots dans ton prénom.', 'error') : set({ name: e.target.value }))} placeholder="Ton prénom" maxLength={30} aria-label="Prénom" />
             </label>
           </div>
         </section>

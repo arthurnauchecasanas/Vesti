@@ -10,6 +10,7 @@ import { CATEGORIES } from '../domain/catalog';
 import { garmentOf } from '../services/friends/share';
 import { isValidUsername, normalizeUsername, suggestUsername, usernameProblem, type PersonResult, type PublicProfile, type SharedGarment, type WardrobeVisibility } from '../services/friends';
 import { cx } from '../lib/util';
+import { hasProfanity } from '../lib/profanity';
 
 /** Choose or change my username. */
 export function UsernameEditor({ compact }: { compact?: boolean }) {
@@ -20,11 +21,11 @@ export function UsernameEditor({ compact }: { compact?: boolean }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const u = normalizeUsername(value);
-  const problem = usernameProblem(u);
+  const problem = usernameProblem(u) ?? (hasProfanity(u) ? 'Pas de gros mots dans ton identifiant.' : null);
   const start = () => { setValue(f.username ?? suggestUsername(state.profile.name)); setMsg(null); setEditing(true); };
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isValidUsername(u) || busy) return;
+    if (!isValidUsername(u) || problem || busy) return;
     if (u === f.username) { setEditing(false); return; }
     setBusy(true);
     const r = await f.setUsername(u);
@@ -52,7 +53,7 @@ export function UsernameEditor({ compact }: { compact?: boolean }) {
         {msg ?? problem ?? (u ? `Tu seras @${u}. Par exemple ton prénom et ton nom : prenom.nom` : '3 à 20 caractères : lettres, chiffres, point, tiret bas.')}</p>
       <div className="row2">
         <button type="button" className="btn btn-secondary" onClick={() => setEditing(false)}>Annuler</button>
-        <button type="submit" className="btn btn-primary" disabled={!isValidUsername(u) || busy}>{busy ? 'Vérification…' : 'Enregistrer'}</button>
+        <button type="submit" className="btn btn-primary" disabled={!isValidUsername(u) || !!problem || busy}>{busy ? 'Vérification…' : 'Enregistrer'}</button>
       </div>
     </form>
   );

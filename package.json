@@ -11,7 +11,8 @@
     "server": "tsx server/index.ts",
     "typecheck": "tsc -b",
     "start": "tsx server/index.ts",
-    "test": "tsx --test src/services/streak/streak.test.ts src/services/friends/code.test.ts"
+    "test": "tsx --test src/lib/profanity.test.ts src/services/streak/streak.test.ts src/services/friends/code.test.ts",
+    "profanity:sql": "tsx scripts/profanity-sql.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

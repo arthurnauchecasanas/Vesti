@@ -8,6 +8,7 @@ import { OutfitBoard } from '../components/OutfitBoard';
 import { boardOf, liveCurrent, sharedOutfitOf, todaysOutfit } from '../services/friends/share';
 import { MAX_MESSAGE, type ChatMessage } from '../services/chat';
 import { cx } from '../lib/util';
+import { hasProfanity, PROFANITY_MESSAGE } from '../lib/profanity';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 function when(iso: string) {
@@ -70,6 +71,7 @@ export function ChatPage() {
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const look = todaysOutfit(state);
+  const rude = hasProfanity(text);
 
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [chat.messages.length, chat.typing]);
 
@@ -79,7 +81,7 @@ export function ChatPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const t = text.trim();
-    if (!t || busy) return;
+    if (!t || busy || rude) return;
     setBusy(true);
     if (await chat.send(t.slice(0, MAX_MESSAGE))) setText('');
     setBusy(false);
@@ -125,10 +127,11 @@ export function ChatPage() {
         <div ref={end} />
       </div>
 
+      {rude && <p className="chat-rude" role="alert">{PROFANITY_MESSAGE}</p>}
       <form className="chat-compose" onSubmit={submit}>
         <button type="button" className="icon-btn" disabled={!look || busy} onClick={sendLook} aria-label="Envoyer mon look du jour" title={look ? 'Envoyer mon look du jour' : 'Pas encore de look du jour'}><Shirt size={19} /></button>
-        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Message…" maxLength={MAX_MESSAGE} aria-label="Message" enterKeyHint="send" />
-        <button type="submit" className="icon-btn send" disabled={!text.trim() || busy} aria-label="Envoyer"><Send size={18} /></button>
+        <input className={cx('input', rude && 'rude')} aria-invalid={rude} value={text} onChange={(e) => setText(e.target.value)} placeholder="Message…" maxLength={MAX_MESSAGE} aria-label="Message" enterKeyHint="send" />
+        <button type="submit" className="icon-btn send" disabled={!text.trim() || busy || rude} aria-label="Envoyer"><Send size={18} /></button>
       </form>
     </div>
   );
