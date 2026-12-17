@@ -11,7 +11,7 @@ import { ChatProvider, useChat } from './store/chat';
 import { Profile } from './screens/Profile';
 import { OutfitDetail } from './screens/OutfitDetail';
 import { GarmentEditor } from './screens/GarmentEditor';
-import { Settings } from './screens/Settings';
+import { Settings, type SettingsSection } from './screens/Settings';
 import { StatsPage } from './screens/Stats';
 import { Onboarding } from './screens/Onboarding';
 import { cx } from './lib/util';
@@ -31,7 +31,7 @@ function Shell() {
   const [tab, setTab] = useState<Tab>(fromHash);
   const [outfitId, setOutfitId] = useState<string | null>(null);
   const [garmentId, setGarmentId] = useState<string | null>(null);
-  const [settings, setSettings] = useState(false);
+  const [settings, setSettings] = useState<SettingsSection | 'hub' | false>(false);
   const [stats, setStats] = useState(() => location.hash === '#statistiques');
 
   // Theme follows the favourite colour chosen in Profile (explicit choice first, else the first favourite).
@@ -55,7 +55,7 @@ function Shell() {
     },
     openOutfit: (id: string) => setOutfitId(id),
     openGarment: (id: string) => setGarmentId(id),
-    openSettings: () => setSettings(true),
+    openSettings: (section?: SettingsSection) => setSettings(section ?? 'hub'),
     openStats: () => setStats(true),
   }), []);
 
@@ -63,7 +63,7 @@ function Shell() {
     <NavContext.Provider value={nav}>
       <div className="stage">
         <div className="device">
-          <OverlayContext.Provider value={!!outfitId || !!garmentId || settings || stats || !!chat.openId}>
+          <OverlayContext.Provider value={!!outfitId || !!garmentId || !!settings || stats || !!chat.openId}>
           <main className="screen" key={tab}>
             {tab === 'home' && <Home />}
             {tab === 'wardrobe' && <Wardrobe />}
@@ -74,7 +74,7 @@ function Shell() {
           </OverlayContext.Provider>
           <TabBar tab={tab} onChange={nav.go} />
           {chat.openId && state.onboarded && <ChatPage />}
-          {settings && <Settings onClose={() => setSettings(false)} />}
+          {settings && <Settings key={settings} initial={settings === 'hub' ? undefined : settings} onClose={() => setSettings(false)} />}
           {stats && <StatsPage onClose={() => setStats(false)} />}
           {outfitId && <OutfitDetail id={outfitId} onClose={() => setOutfitId(null)} />}
           {garmentId && <GarmentEditor id={garmentId} onClose={() => setGarmentId(null)} />}

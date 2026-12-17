@@ -14,8 +14,28 @@ import { setAppearance, useAppearance } from '../lib/theme';
 import { themeChoice } from '../services/streak/theme';
 import { STREAK_THEMES, unlockedThemes } from '../services/streak/streak';
 
-/** Settings: outfit preferences, appearance, account, privacy, AI, data. Opened from the gear button in Profile. */
-export function Settings({ onClose }: { onClose: () => void }) {
+export type SettingsSection = 'profile' | 'outfit' | 'appearance' | 'privacy' | 'ai' | 'account' | 'data';
+
+const SECTIONS: { id: SettingsSection; title: string; hint: string; icon: typeof User }[] = [
+  { id: 'profile', title: 'Profil', hint: 'Photo et prénom', icon: User },
+  { id: 'outfit', title: 'Préférences de tenue', hint: 'Coupe, formalité, accessoires', icon: Shirt },
+  { id: 'appearance', title: 'Apparence', hint: 'Mode clair ou sombre, couleur du thème', icon: Palette },
+  { id: 'privacy', title: 'Confidentialité', hint: 'Ce que tes amis peuvent voir', icon: Shield },
+  { id: 'ai', title: 'Intelligence artificielle', hint: 'Claude et ce que VESTY a appris', icon: Sparkles },
+  { id: 'account', title: 'Compte', hint: 'Connexion et sauvegarde', icon: Users },
+  { id: 'data', title: 'Données', hint: 'Dressing de démo, réinitialiser', icon: Database },
+];
+
+/**
+ * Settings: a short list of buttons, each opening its own page (profile, outfit preferences,
+ * appearance, privacy, AI, account, data). `initial` opens one page directly; back then closes.
+ */
+export function Settings({ onClose, initial }: { onClose: () => void; initial?: SettingsSection }) {
+  const [section, setSection] = useState<SettingsSection | null>(initial ?? null);
+  const current = SECTIONS.find((s) => s.id === section);
+  const top = () => document.querySelector('.page .screen')?.scrollTo({ top: 0 });
+  const open = (id: SettingsSection) => { setSection(id); top(); };
+  const back = () => { if (section && !initial) { setSection(null); top(); } else onClose(); };
   const { state, dispatch, ai, aiReady, toast, sync, flush } = useVesti();
   const auth = useAuth();
   const p = state.profile;
@@ -46,12 +66,24 @@ export function Settings({ onClose }: { onClose: () => void }) {
     <div className="page" role="dialog" aria-label="Paramètres">
       <div className="screen">
         <header className="topbar">
-          <button className="back" onClick={onClose}><ChevronLeft size={22} /> Profil</button>
+          <button className="back" onClick={back}><ChevronLeft size={22} /> {current && !initial ? 'Paramètres' : 'Profil'}</button>
         </header>
-        <h1 className="h1" style={{ fontSize: 34, margin: '0 0 18px' }}>Paramètres</h1>
+        <h1 className="h1" style={{ fontSize: 30, margin: '0 0 22px' }}>{current ? current.title : 'Paramètres'}</h1>
 
-        <section className="section" style={{ marginTop: 0 }}>
-          <div className="section-head"><h2 className="h2 settings-h"><User size={18} /> Profil</h2></div>
+        {!current && (
+          <div className="list settings-hub">
+            {SECTIONS.map((s) => (
+              <button key={s.id} className="list-row" onClick={() => open(s.id)}>
+                <span className="settings-ic"><s.icon size={18} /></span>
+                <span className="grow"><b>{s.title}</b><br /><span className="muted small">{s.hint}</span></span>
+                <ChevronRight size={18} className="muted" />
+              </button>
+            ))}
+          </div>
+        )}
+        {!current && <p className="muted small settings-foot"><Logo height={14} /><br />Version 0.1 · {state.generatedCount} tenues composées</p>}
+
+        {section === 'profile' && <section className="settings-body">
           <div className="list">
             <button className="list-row" onClick={() => setAvatarOpen(true)}>
               <Avatar src={p.avatar} name={p.name} size={44} />
@@ -63,10 +95,8 @@ export function Settings({ onClose }: { onClose: () => void }) {
               <input className="input settings-input" value={p.name} onChange={(e) => (hasProfanity(e.target.value) ? toast('Pas de gros mots dans ton prénom.', 'error') : set({ name: e.target.value }))} placeholder="Ton prénom" maxLength={30} aria-label="Prénom" />
             </label>
           </div>
-        </section>
-
-        <section className="section">
-          <div className="section-head"><h2 className="h2 settings-h"><Shirt size={18} /> Préférences de tenue</h2></div>
+        </section>}
+        {section === 'outfit' && <section className="settings-body">
           <div className="field"><span>Coupe</span><Segmented label="Coupe" value={p.fit} onChange={(v) => set({ fit: v })} options={FITS} /></div>
           <label className="field"><span>Formalité · {['', 'Très décontractée', 'Décontractée', 'Polyvalente', 'Habillée', 'Très habillée'][p.formality]}</span>
             <input className="range" type="range" min={1} max={5} value={p.formality} onChange={(e) => set({ formality: Number(e.target.value) })} /></label>
@@ -75,10 +105,8 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <div className="field"><span>Couleurs dans les tenues</span><Segmented label="Audace des couleurs" value={p.colorBoldness} onChange={(v) => set({ colorBoldness: v })}
             options={[{ id: 'neutre', label: 'Neutres' }, { id: 'equilibre', label: 'Équilibré' }, { id: 'audacieux', label: 'Audacieux' }]} /></div>
           <div className="list"><div className="list-row"><span className="grow"><b>Superpositions</b><br /><span className="muted small">Ajouter une veste même quand il fait doux</span></span><Switch label="Superpositions" on={p.layering} onChange={(v) => set({ layering: v })} /></div></div>
-        </section>
-
-        <section className="section">
-          <div className="section-head"><h2 className="h2 settings-h"><Palette size={18} /> Apparence</h2></div>
+        </section>}
+        {section === 'appearance' && <section className="settings-body">
           <div className="field"><span>Mode</span>
             <Segmented label="Apparence" value={appearance} onChange={setAppearance}
               options={[{ id: 'light', label: 'Clair' }, { id: 'dark', label: 'Sombre' }, { id: 'auto', label: 'Auto' }]} /></div>
@@ -94,10 +122,8 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <p className="muted small" style={{ margin: '10px 0 0' }}>{p.favoriteColors.length
             ? 'Les couleurs proposées sont tes couleurs préférées (Profil) et celles gagnées avec ta série.'
             : 'Choisis des couleurs préférées dans ton Profil pour teinter l’app.'}</p>
-        </section>
-
-        <section className="section">
-          <div className="section-head"><h2 className="h2 settings-h"><Shield size={18} /> Confidentialité</h2></div>
+        </section>}
+        {section === 'privacy' && <section className="settings-body">
           <div className="field"><span>Ma tenue du jour</span>
             <Segmented label="Qui voit ma tenue du jour" value={visibility} onChange={(v) => set({ outfitVisibility: v })}
               options={[{ id: 'private', label: 'Privée' }, { id: 'friends', label: 'Visible par mes amis' }]} />
@@ -116,10 +142,8 @@ export function Settings({ onClose }: { onClose: () => void }) {
               <span className="grow"><b>Toujours privé</b><br /><span className="muted small">Tes looks sauvegardés, ce qui est au sale et le nombre de fois où tu portes une pièce ne sont jamais montrés.</span></span>
             </div>
           </div>
-        </section>
-
-        <section className="section">
-          <div className="section-head"><h2 className="h2 settings-h"><Sparkles size={18} /> Intelligence artificielle</h2></div>
+        </section>}
+        {section === 'ai' && <section className="settings-body">
           <div className="list">
             <div className="list-row">
               <span className={`status-dot${ai ? ' on' : ''}`} />
@@ -133,10 +157,8 @@ export function Settings({ onClose }: { onClose: () => void }) {
             <div className="list-row"><span className="grow"><b>Ce que VESTY a appris</b><br /><span className="muted small">{describeTaste(state.taste, state.wardrobe)}</span></span></div>
           </div>
           {!ai && aiReady && <div className="config"><KeyRound size={14} style={{ verticalAlign: -2 }} /> Pour activer Claude : ajoute la clé de l’IA dans les réglages du serveur, puis redéploie (voir README).</div>}
-        </section>
-
-        <section className="section">
-          <div className="section-head"><h2 className="h2 settings-h"><Users size={18} /> Compte</h2></div>
+        </section>}
+        {section === 'account' && <section className="settings-body">
           <div className="list">
             {auth.session ? (<>
               <div className="list-row">{sync === 'pending' ? <CloudOff size={18} /> : <Cloud size={18} />}<span className="grow"><b>{auth.session.user.email}</b><br /><span className="muted small">{syncLabel}</span></span></div>
@@ -168,10 +190,8 @@ export function Settings({ onClose }: { onClose: () => void }) {
               </div>
             </div>
           )}
-        </section>
-
-        <section className="section">
-          <div className="section-head"><h2 className="h2 settings-h"><Database size={18} /> Données</h2></div>
+        </section>}
+        {section === 'data' && <section className="settings-body">
           <div className="list">
             <button className="list-row" onClick={() => { dispatch({ type: 'loadDemo' }); toast('Dressing de démo ajouté'); }}><Shirt size={18} /><span className="grow">Ajouter le dressing de démo</span></button>
             <button className="list-row" onClick={() => setConfirmReset(true)}><Trash2 size={18} color="var(--danger)" /><span className="grow" style={{ color: 'var(--danger)' }}>Tout réinitialiser</span></button>
@@ -185,8 +205,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
               </div>
             </div>
           )}
-          <p className="muted small" style={{ textAlign: 'center', margin: '28px 0 0' }}><Logo height={14} /><br />Ton dressing, ton style, des possibilités infinies.<br />Version 0.1 · <Sparkles size={11} /> {state.generatedCount} tenues composées</p>
-        </section>
+        </section>}
       </div>
       {sheet && <AccountSheet mode={sheet} onClose={() => setSheet(null)} />}
       {avatarOpen && <AvatarSheet onClose={() => setAvatarOpen(false)} />}
