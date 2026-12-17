@@ -10,6 +10,7 @@ import { readiness, canGenerate } from '../services/stylist/engine';
 import { frenchDate, greeting, todayKey, cx } from '../lib/util';
 import { WEATHER_LABEL } from '../domain/catalog';
 import type { Outfit } from '../domain/types';
+import { Avatar } from '../components/Avatar';
 import { StreakCard } from '../components/StreakCard';
 import { StreakSheet } from '../components/StreakSheet';
 import { useFriends } from '../store/friends';
@@ -69,8 +70,8 @@ export function Home() {
           <button className="icon-btn f-top" aria-label={`Mes amis${friends.data.incoming.length ? `, ${friends.data.incoming.length} demande(s)` : ''}`} onClick={() => friends.openSheet()}>
             <Users size={19} />{friends.data.incoming.length > 0 && <span className="f-badge">{friends.data.incoming.length}</span>}
           </button>
-          <button className="icon-btn" aria-label="Profil" onClick={() => nav.go('profile')}>
-            <span style={{ fontWeight: 700, fontSize: 18, color: 'var(--accent)' }}>{(name || 'V').charAt(0).toUpperCase()}</span>
+          <button className="icon-btn avatar-btn" aria-label="Profil" onClick={() => nav.go('profile')}>
+            <Avatar src={state.profile.avatar} name={name} size={state.profile.avatar ? 44 : 30} />
           </button>
         </div>
       </header>

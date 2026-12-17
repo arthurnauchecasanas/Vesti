@@ -10,6 +10,7 @@ import { Stats } from './screens/Stats';
 import { Profile } from './screens/Profile';
 import { OutfitDetail } from './screens/OutfitDetail';
 import { GarmentEditor } from './screens/GarmentEditor';
+import { Settings } from './screens/Settings';
 import { Onboarding } from './screens/Onboarding';
 import { cx } from './lib/util';
 import { applyTheme, useAppearance } from './lib/theme';
@@ -26,6 +27,7 @@ function Shell() {
   const [tab, setTab] = useState<Tab>(fromHash);
   const [outfitId, setOutfitId] = useState<string | null>(null);
   const [garmentId, setGarmentId] = useState<string | null>(null);
+  const [settings, setSettings] = useState(false);
 
   // Theme follows the favourite colour chosen in Profile (explicit choice first, else the first favourite).
   const themeHex = themeChoice(state).hex;
@@ -40,19 +42,20 @@ function Shell() {
 
   const nav = useMemo(() => ({
     go: (t: Tab) => {
-      setOutfitId(null); setGarmentId(null); setTab(t);
+      setOutfitId(null); setGarmentId(null); setSettings(false); setTab(t);
       try { history.replaceState(null, '', `#${TAB_HASH[t]}`); } catch { /* sandboxed */ }
       document.querySelector('.screen')?.scrollTo({ top: 0 });
     },
     openOutfit: (id: string) => setOutfitId(id),
     openGarment: (id: string) => setGarmentId(id),
+    openSettings: () => setSettings(true),
   }), []);
 
   return (
     <NavContext.Provider value={nav}>
       <div className="stage">
         <div className="device">
-          <OverlayContext.Provider value={!!outfitId || !!garmentId}>
+          <OverlayContext.Provider value={!!outfitId || !!garmentId || settings}>
           <main className="screen" key={tab}>
             {tab === 'home' && <Home />}
             {tab === 'wardrobe' && <Wardrobe />}
@@ -62,6 +65,7 @@ function Shell() {
           </main>
           </OverlayContext.Provider>
           <TabBar tab={tab} onChange={nav.go} />
+          {settings && <Settings onClose={() => setSettings(false)} />}
           {outfitId && <OutfitDetail id={outfitId} onClose={() => setOutfitId(null)} />}
           {garmentId && <GarmentEditor id={garmentId} onClose={() => setGarmentId(null)} />}
           {!state.onboarded && <Onboarding onDone={(t) => nav.go(t)} />}

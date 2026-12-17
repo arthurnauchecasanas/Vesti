@@ -1,7 +1,8 @@
 /**
  * Keeps a signed-in account's wardrobe in sync with the server.
  * Photos travel separately (one request each, keyed by their SHA-256) so the state itself stays small
- * and a photo is uploaded only once. In the saved state a photo is replaced by "vph:<sha256>".
+ * and a photo is uploaded only once. In the saved state a photo (garment photos and the profile photo)
+ * is replaced by "vph:<sha256>".
  */
 import type { AppState, Garment } from '../../domain/types';
 import { api } from './api';
@@ -46,7 +47,14 @@ export async function pack(state: AppState): Promise<{ state: AppState; photos: 
     }
     return out;
   }));
-  return { state: { ...state, wardrobe }, photos };
+  let profile = state.profile;
+  const av = profile.avatar;
+  if (av?.startsWith('data:image/')) {
+    const h = await sha256(av);
+    photos.set(h, av);
+    profile = { ...profile, avatar: REF + h };
+  }
+  return { state: { ...state, profile, wardrobe }, photos };
 }
 
 /** Puts the photos back, reusing those already on the device and downloading the rest. */
@@ -66,7 +74,14 @@ export async function unpack(token: string, state: AppState, onDevice: AppState 
     }
     return out;
   }));
-  return { ...state, wardrobe };
+  let profile = state.profile;
+  const av = profile?.avatar;
+  if (av?.startsWith(REF)) {
+    const h = av.slice(REF.length);
+    const data = known.get(h) ?? await api.getPhoto(token, h).catch(() => undefined);
+    profile = { ...profile, avatar: data }; // unreachable photo: back to the initial letter
+  }
+  return { ...state, profile, wardrobe };
 }
 
 /** Uploads the missing photos, then the state. Returns the hashes now known to be on the server. */

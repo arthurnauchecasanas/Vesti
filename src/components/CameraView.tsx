@@ -6,10 +6,13 @@ import { X, RefreshCw, Images, Camera } from 'lucide-react';
  * exactly like a file input would. If the browser refuses the camera, it offers the
  * phone's own camera app instead (file input with capture).
  */
-export function CameraView({ onShot, onClose }: { onShot: (files: File[]) => void; onClose: () => void }) {
+export function CameraView({ onShot, onClose, initialFacing = 'environment', hint = 'Pose la pièce à plat, sur un fond uni', multiple = true, guide = true }: {
+  onShot: (files: File[]) => void; onClose: () => void;
+  initialFacing?: 'environment' | 'user'; hint?: string; multiple?: boolean; guide?: boolean;
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
-  const [facing, setFacing] = useState<'environment' | 'user'>('environment');
+  const [facing, setFacing] = useState<'environment' | 'user'>(initialFacing);
   const [state, setState] = useState<'starting' | 'live' | 'error'>('starting');
   const [flash, setFlash] = useState(false);
 
@@ -50,10 +53,10 @@ export function CameraView({ onShot, onClose }: { onShot: (files: File[]) => voi
     <div className="camera" role="dialog" aria-modal="true" aria-label="Appareil photo">
       <video ref={video} playsInline muted autoPlay className={facing === 'user' ? 'mirror' : undefined} />
       {flash && <div className="camera-flash" />}
-      <div className="camera-guide" aria-hidden="true"><i /><i /><i /><i /></div>
+      {guide && <div className="camera-guide" aria-hidden="true"><i /><i /><i /><i /></div>}
       <div className="camera-top">
         <button className="camera-round" onClick={onClose} aria-label="Fermer l’appareil photo"><X size={22} /></button>
-        <span className="camera-hint">{state === 'live' ? 'Pose la pièce à plat, sur un fond uni' : state === 'starting' ? 'Ouverture de l’appareil photo…' : ''}</span>
+        <span className="camera-hint">{state === 'live' ? hint : state === 'starting' ? 'Ouverture de l’appareil photo…' : ''}</span>
         <span style={{ width: 46 }} />
       </div>
       {state === 'error' && (
@@ -61,14 +64,14 @@ export function CameraView({ onShot, onClose }: { onShot: (files: File[]) => voi
           <Camera size={34} strokeWidth={1.4} />
           <p>L’appareil photo n’a pas pu s’ouvrir ici. Autorise l’accès à la caméra, ou utilise celui du téléphone.</p>
           <label className="btn btn-primary">
-            <input type="file" accept="image/*" capture="environment" className="sr" onChange={(e) => pick(e.target.files)} />
+            <input type="file" accept="image/*" capture={facing} className="sr" onChange={(e) => pick(e.target.files)} />
             <Camera size={18} /> Ouvrir l’appareil photo du téléphone
           </label>
         </div>
       )}
       <div className="camera-bar">
         <label className="camera-round" aria-label="Choisir dans la galerie">
-          <input type="file" accept="image/*" multiple className="sr" onChange={(e) => pick(e.target.files)} /><Images size={22} />
+          <input type="file" accept="image/*" multiple={multiple} className="sr" onChange={(e) => pick(e.target.files)} /><Images size={22} />
         </label>
         <button className="shutter" onClick={shoot} disabled={state !== 'live'} aria-label="Prendre la photo"><span /></button>
         <button className="camera-round" onClick={() => setFacing(facing === 'environment' ? 'user' : 'environment')} disabled={state === 'error'} aria-label="Changer de caméra"><RefreshCw size={22} /></button>

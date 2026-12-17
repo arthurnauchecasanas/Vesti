@@ -89,6 +89,8 @@ export interface Profile {
   outfitVisibility?: 'private' | 'friends';
   /** My friends see my series and can compare it with theirs (default: yes). */
   shareStreak?: boolean;
+  /** Profile photo: square JPEG data: URL (256 px), shown in a circle. Missing = initial letter. */
+  avatar?: string;
 }
 
 export type WeatherCondition = 'soleil' | 'nuageux' | 'pluie' | 'froid' | 'neige';

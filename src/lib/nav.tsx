@@ -5,9 +5,10 @@ export interface Nav {
   go: (t: Tab) => void;
   openOutfit: (id: string) => void;
   openGarment: (id: string | 'new') => void;
+  openSettings: () => void;
 }
-export const NavContext = createContext<Nav>({ go: () => {}, openOutfit: () => {}, openGarment: () => {} });
+export const NavContext = createContext<Nav>({ go: () => {}, openOutfit: () => {}, openGarment: () => {}, openSettings: () => {} });
 export const useNav = () => useContext(NavContext);
 
-/** True while a full-screen page (outfit, garment) covers the tabs. */
+/** True while a full-screen page (outfit, garment, settings) covers the tabs. */
 export const OverlayContext = createContext(false);
