@@ -180,6 +180,10 @@ export function Settings({ onClose, initial }: { onClose: () => void; initial?: 
               <span className="grow"><b>Tenues composées par Claude</b><br /><span className="muted small">Sinon, moteur local instantané</span></span>
               <Switch label="Utiliser Claude" on={state.engine === 'auto'} onChange={(v) => dispatch({ type: 'engine', engine: v ? 'auto' : 'local' })} />
             </div>}
+            <div className="list-row">
+              <span className="grow"><b>Idées shopping</b><br /><span className="muted small">Sous chaque tenue, une pièce que tu n’as pas et qui la compléterait</span></span>
+              <Switch label="Idées shopping" on={p.shopIdeas !== false} onChange={(v) => set({ shopIdeas: v })} />
+            </div>
             <div className="list-row"><span className="grow"><b>Ce que VESTY a appris</b><br /><span className="muted small">{describeTaste(state.taste, state.wardrobe)}</span></span></div>
           </div>
           {!ai && aiReady && <div className="config"><KeyRound size={14} style={{ verticalAlign: -2 }} /> Pour activer Claude : ajoute la clé de l’IA dans les réglages du serveur, puis redéploie (voir README).</div>}

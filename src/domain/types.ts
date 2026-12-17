@@ -96,6 +96,8 @@ export interface Profile {
   shareStreak?: boolean;
   /** Who can browse my wardrobe: only me (default) or my friends ('public' is an old value, read as friends). */
   wardrobeVisibility?: 'private' | 'friends' | 'public';
+  /** Show one piece to buy that would complete a generated outfit (default: yes). */
+  shopIdeas?: boolean;
   /** Profile photo: square JPEG data: URL (256 px), shown in a circle. Missing = initial letter. */
   avatar?: string;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, Heart, ThumbsUp, ThumbsDown, Repeat, Check, Shirt, WashingMachine, CalendarHeart, Pencil } from 'lucide-react';
+import { ChevronLeft, Heart, ThumbsUp, ThumbsDown, Repeat, Check, Shirt, WashingMachine, CalendarHeart, Pencil, ShoppingBag, ExternalLink, X } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useVesti, MAX_OUTFIT_NAME } from '../store/store';
 import { hasProfanity, PROFANITY_MESSAGE } from '../lib/profanity';
@@ -8,6 +8,8 @@ import { GarmentVisual } from '../components/GarmentVisual';
 import { Sheet } from '../components/ui';
 import { SourceBadge } from './Home';
 import { alternativesFor, describe } from '../services/stylist/engine';
+import { parseOccasion } from '../services/stylist/occasion';
+import { suggestPurchase, readSkipped, skipIdea } from '../services/stylist/shopping';
 import { categoryShort, styleLabel } from '../domain/catalog';
 import type { Garment, Slot } from '../domain/types';
 import { cx, isToday } from '../lib/util';
@@ -17,6 +19,7 @@ export function OutfitDetail({ id, onClose }: { id: string; onClose: () => void 
   const o = state.outfits.find((x) => x.id === id);
   const [replace, setReplace] = useState<{ slot: Slot; current?: string } | null>(null);
   const [naming, setNaming] = useState<string | null>(null);
+  const [skipped, setSkipped] = useState(readSkipped);
   // Looking at an outfit is enough to make today count for the series.
   useEffect(() => { dispatch({ type: 'checkIn' }); }, [dispatch]);
 
@@ -40,6 +43,12 @@ export function OutfitDetail({ id, onClose }: { id: string; onClose: () => void 
     const hi = list[0].score, lo = list[list.length - 1].score;
     return list.map((a) => ({ ...a, pct: Math.round(hi === lo ? 90 : 62 + ((a.score - lo) / (hi - lo)) * 36) }));
   }, [o, replace, styleContext]);
+
+  // One piece I don't own that would complete this look (whole wardrobe: laundry pieces are still mine).
+  const idea = useMemo(() => {
+    if (!o || state.profile.shopIdeas === false) return null;
+    return suggestPurchase(o, { ...styleContext(), wardrobe: state.wardrobe, occasion: parseOccasion(o.occasion) }, skipped);
+  }, [o, state.wardrobe, state.profile.shopIdeas, styleContext, skipped]);
 
   if (!o) return null;
   const worn = isToday(o.wornAt);
@@ -102,6 +111,21 @@ export function OutfitDetail({ id, onClose }: { id: string; onClose: () => void 
             )}
           </div>
         </section>
+
+        {idea && (
+          <section className="section">
+            <div className="shop-idea">
+              <div className="th"><GarmentVisual g={idea.garment} /></div>
+              <div className="meta">
+                <span className="eyebrow"><ShoppingBag size={12} /> {idea.mode === 'add' ? 'La pièce qui manque' : 'Une idée pour aller plus loin'}</span>
+                <b>{idea.garment.name}</b>
+                <p>{idea.reason}</p>
+                <a className="btn btn-soft btn-sm" href={idea.url} target="_blank" rel="noopener noreferrer">Voir en boutique <ExternalLink size={14} /></a>
+              </div>
+              <button className="shop-close" aria-label="Pas intéressé" onClick={() => setSkipped(skipIdea(idea.garment.id))}><X size={16} /></button>
+            </div>
+          </section>
+        )}
 
         <section className="section">
           <h2 className="h2" style={{ marginBottom: 12 }}>Ton avis</h2>
