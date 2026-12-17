@@ -4,7 +4,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useVesti } from './store';
-import { friendsBackend, SEND_MESSAGE, type FriendsBackend, type FriendsData, type SendResult } from '../services/friends';
+import { friendsBackend, SEND_MESSAGE, type FriendsBackend, type FriendsData, type PersonResult, type PublicProfile, type SendResult, type UsernameResult } from '../services/friends';
 import { codeFromLocation, INVITE_HASH } from '../services/friends/code';
 import { buildShare } from '../services/friends/share';
 import { DemoFriends } from '../services/friends/demo';
@@ -25,6 +25,11 @@ interface FriendsCtx {
   openSheet: (opts?: { code?: string | null; friendId?: string | null }) => void;
   closeSheet: () => void;
   resetDemo?: () => void;
+  /** My username (null until chosen). */
+  username: string | null;
+  setUsername: (u: string) => Promise<UsernameResult | null>;
+  search: (q: string) => Promise<PersonResult[]>;
+  profile: (userId: string) => Promise<PublicProfile | null>;
 }
 
 interface SheetState { open: boolean; code: string | null; friendId: string | null }
@@ -35,6 +40,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const { state, toast } = useVesti();
   const [backend, setBackend] = useState<FriendsBackend | null>(null);
   const [code, setCode] = useState<string | null>(null);
+  const [username, setUsernameState] = useState<string | null>(null);
   const [data, setData] = useState<FriendsData>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +74,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     if (!backend) return;
     backend.myCode(name).then(setCode).catch((e) => setError((e as Error).message));
   }, [backend, name]);
+  useEffect(() => { backend?.myUsername().then(setUsernameState).catch(() => undefined); }, [backend]);
 
   // Publish my series and outfit of the day for my friends (debounced, only when it changed).
   const p = state.profile;
@@ -105,7 +112,15 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       if (location.hash.startsWith(`#${INVITE_HASH}=`)) try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ }
     },
     resetDemo: backend instanceof DemoFriends ? () => backend.reset() : undefined,
-  }), [backend, code, data, loading, error, refresh, sheet, run]);
+    username,
+    setUsername: async (u) => {
+      const r = await run((b) => b.setUsername(u));
+      if (r === 'ok' && backend) setUsernameState(await backend.myUsername());
+      return r;
+    },
+    search: async (q) => { if (!backend) return []; try { return await backend.search(q); } catch (e) { toastRef.current((e as Error).message, 'error'); return []; } },
+    profile: async (id) => { if (!backend) return null; try { return await backend.profile(id); } catch (e) { toastRef.current((e as Error).message, 'error'); return null; } },
+  }), [backend, code, data, loading, error, refresh, sheet, run, username]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

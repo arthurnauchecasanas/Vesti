@@ -9,11 +9,13 @@ import { addDays } from '../streak/streak';
 import type { PatchId } from '../streak/streak';
 import { todayKey } from '../../lib/util';
 import { isValidCode, normalizeCode, randomCode } from './code';
-import type { Friend, FriendRequest, FriendShare, FriendsBackend, FriendsData, SendResult, SharedOutfit, SharedStreak } from './types';
+import type { Friend, FriendRequest, FriendShare, FriendsBackend, FriendsData, PersonResult, PublicProfile, SendResult, SharedGarment, SharedOutfit, SharedStreak, UsernameResult, WardrobeVisibility } from './types';
+import type { Category } from '../../domain/types';
+import { isValidUsername, normalizeUsername, searchKey } from './username';
 
 const KEY = 'vesti:friends-demo:v1';
 
-interface DemoState { me: string; data: FriendsData; pool: number }
+interface DemoState { me: string; data: FriendsData; pool: number; username?: string | null }
 
 const piece = (slot: Slot, name: string, subtype: Subtype, color: string) => ({ slot, name, subtype, color, colorHex: colorInfo(color)?.hex ?? '#888888' });
 
@@ -29,6 +31,65 @@ function outfit(title: string, pieces: SharedOutfit['pieces'], daysAgo = 0): Sha
 }
 
 const iso = (daysAgo: number, h = 10) => { const d = new Date(); d.setDate(d.getDate() - daysAgo); d.setHours(h, 12, 0, 0); return d.toISOString(); };
+
+
+type W = [name: string, category: Category, subtype: SharedGarment['subtype'], color: string, brand?: string];
+const wardrobe = (who: string, list: W[]): SharedGarment[] => list.map(([name, category, subtype, color, brand], i) => (
+  { id: `${who}-${i}`, name, category, subtype, color, colorHex: colorInfo(color)?.hex ?? '#888888', ...(brand ? { brand } : {}) }));
+
+/** Fictional wardrobes, so a friend's (or a public) wardrobe can be browsed in the demo. */
+const WARDROBES: Record<string, SharedGarment[]> = {
+  lea: wardrobe('lea', [
+    ['Manteau long', 'outerwear', 'coat', 'Camel', 'Sézane'], ['Blazer', 'outerwear', 'blazer', 'Noir'], ['Pull torsadé', 'top', 'knit', 'Écru'],
+    ['Chemise en soie', 'top', 'shirt', 'Blanc'], ['Pull col roulé', 'top', 'knit', 'Chocolat'], ['T-shirt rayé', 'top', 'tshirt', 'Marine'],
+    ['Pantalon à pinces', 'bottom', 'trousers', 'Gris'], ['Jean droit', 'bottom', 'jeans', 'Denim'], ['Jupe plissée', 'bottom', 'skirt', 'Camel'],
+    ['Mocassins', 'shoes', 'loafers', 'Noir'], ['Bottines', 'shoes', 'boots', 'Marron'], ['Baskets', 'shoes', 'sneakers', 'Blanc'],
+    ['Écharpe', 'accessory', 'scarf', 'Chocolat'], ['Sac en cuir', 'accessory', 'bag', 'Marron'], ['Montre dorée', 'accessory', 'watch', 'Beige'],
+  ]),
+  hugo: wardrobe('hugo', [
+    ['Sweat à capuche', 'top', 'hoodie', 'Vert forêt'], ['T-shirt oversize', 'top', 'tshirt', 'Noir'], ['T-shirt graphique', 'top', 'tshirt', 'Blanc'],
+    ['Polo', 'top', 'polo', 'Bordeaux'], ['Jean ample', 'bottom', 'jeans', 'Denim'], ['Cargo', 'bottom', 'trousers', 'Kaki'],
+    ['Short', 'bottom', 'shorts', 'Noir'], ['Baskets', 'shoes', 'sneakers', 'Blanc'], ['Running', 'shoes', 'sneakers', 'Gris clair'],
+    ['Veste en jean', 'outerwear', 'jacket', 'Denim'], ['Doudoune', 'outerwear', 'puffer', 'Noir'], ['Casquette', 'accessory', 'cap', 'Noir'], ['Bonnet', 'accessory', 'beanie', 'Gris'],
+  ]),
+  tom: wardrobe('tom', [
+    ['T-shirt', 'top', 'tshirt', 'Blanc'], ['Chemise en lin', 'top', 'shirt', 'Bleu ciel'], ['Pull', 'top', 'knit', 'Marine'],
+    ['Chino', 'bottom', 'trousers', 'Beige'], ['Jean', 'bottom', 'jeans', 'Marine'], ['Running', 'shoes', 'sneakers', 'Gris clair'],
+    ['Derbies', 'shoes', 'derbies', 'Marron'], ['Veste', 'outerwear', 'jacket', 'Kaki'], ['Ceinture', 'accessory', 'belt', 'Marron'],
+  ]),
+  chloe: wardrobe('chloe', [
+    ['Veste en cuir vintage', 'outerwear', 'jacket', 'Marron'], ['Manteau à carreaux', 'outerwear', 'coat', 'Gris'], ['Pull jacquard', 'top', 'knit', 'Bordeaux'],
+    ['Chemise à fleurs', 'top', 'shirt', 'Moutarde'], ['Polo rétro', 'top', 'polo', 'Vert forêt'], ['Jean taille haute', 'bottom', 'jeans', 'Denim'],
+    ['Jupe midi', 'bottom', 'skirt', 'Chocolat'], ['Pantalon velours', 'bottom', 'trousers', 'Camel'], ['Bottes', 'shoes', 'boots', 'Noir'],
+    ['Mocassins', 'shoes', 'loafers', 'Bordeaux'], ['Foulard', 'accessory', 'scarf', 'Moutarde'], ['Lunettes', 'accessory', 'sunglasses', 'Chocolat'],
+  ]),
+  max: wardrobe('max', [
+    ['Blazer', 'outerwear', 'blazer', 'Marine'], ['Chemise', 'top', 'shirt', 'Blanc'], ['Pantalon', 'bottom', 'trousers', 'Gris'], ['Derbies', 'shoes', 'derbies', 'Noir'],
+  ]),
+};
+
+/** Everyone the demo search can find: friends, requests, and strangers. */
+const PEOPLE: { userId: string; name: string; username: string; code: string; visibility: WardrobeVisibility; wardrobe: string | null }[] = [
+  { userId: 'demo-lea', name: 'Léa Martin', username: 'lea.martin', code: 'KEAH7QPX', visibility: 'public', wardrobe: 'lea' },
+  { userId: 'demo-hugo', name: 'Hugo Dubois', username: 'hugo.dbs', code: 'HUGZ4K2W', visibility: 'friends', wardrobe: 'hugo' },
+  { userId: 'demo-ines', name: 'Inès Kaci', username: 'ines.k', code: 'NES8R3TW', visibility: 'private', wardrobe: null },
+  { userId: 'demo-tom', name: 'Tom Bernard', username: 'tom.bernard', code: 'TMRB6Y9H', visibility: 'friends', wardrobe: 'tom' },
+  { userId: 'demo-sacha', name: 'Sacha Petit', username: 'sacha.ptt', code: 'SCHA5N2V', visibility: 'friends', wardrobe: 'hugo' },
+  { userId: 'demo-nina', name: 'Nina Roux', username: 'nina.roux', code: 'NNA7W4QE', visibility: 'private', wardrobe: null },
+  { userId: 'demo-chloe', name: 'Chloé Laurent', username: 'chloe.vintage', code: 'CHLV8Q3K', visibility: 'public', wardrobe: 'chloe' },
+  { userId: 'demo-max', name: 'Max Dupont', username: 'max.dupont', code: 'MXDP5T7R', visibility: 'friends', wardrobe: 'max' },
+  { userId: 'demo-camille', name: 'Camille Moreau', username: 'camille.mro', code: 'CMLM4R8T', visibility: 'public', wardrobe: 'lea' },
+  { userId: 'demo-jade', name: 'Jade Lefèvre', username: 'jade.lfv', code: 'JDLF6W2N', visibility: 'friends', wardrobe: 'chloe' },
+];
+const person = (userId: string) => PEOPLE.find((p) => p.userId === userId);
+const personByCode = (code: string) => PEOPLE.find((p) => p.code === code);
+/** Adds the person's username and the wardrobe they show their friends. */
+function withPerson(f: Friend): Friend {
+  const p = person(f.id);
+  if (!p) return f;
+  const wardrobe = p.visibility !== 'private' && p.wardrobe ? WARDROBES[p.wardrobe] : null;
+  return { ...f, username: p.username, share: f.share ? { ...f.share, wardrobe, wardrobeVisibility: p.visibility } : f.share };
+}
 
 function seed(): DemoState {
   const share = (s: SharedStreak | null, o: SharedOutfit | null, priv = false): FriendShare => ({ streak: s, outfit: priv ? null : o, outfitPrivate: priv });
@@ -91,7 +152,44 @@ export class DemoFriends implements FriendsBackend {
   private changed() { this.save(); this.listeners.forEach((l) => l()); }
 
   async myCode() { return this.s.me; }
-  async list() { return structuredClone(this.s.data); }
+  async list() {
+    const d = structuredClone(this.s.data);
+    const un = (r: FriendRequest) => ({ ...r, username: r.username ?? person(r.userId)?.username ?? null });
+    return { friends: d.friends.map(withPerson), incoming: d.incoming.map(un), outgoing: d.outgoing.map(un) };
+  }
+
+  async myUsername() { return this.s.username ?? null; }
+  async setUsername(raw: string): Promise<UsernameResult> {
+    const u = normalizeUsername(raw);
+    if (!isValidUsername(u)) return 'invalid';
+    if (PEOPLE.some((p) => p.username === u)) return 'taken';
+    this.s.username = u;
+    this.save();
+    return 'ok';
+  }
+
+  private relation(userId: string): PersonResult['relation'] {
+    const d = this.s.data;
+    return d.friends.some((f) => f.id === userId) ? 'friend' : d.outgoing.some((r) => r.userId === userId) ? 'sent' : d.incoming.some((r) => r.userId === userId) ? 'received' : 'none';
+  }
+
+  async search(query: string): Promise<PersonResult[]> {
+    const q = searchKey(query);
+    if (q.length < 2) return [];
+    await new Promise((r) => setTimeout(r, 250));
+    const hits = PEOPLE.filter((p) => p.username.startsWith(q) || searchKey(p.name).split(' ').some((w) => w.startsWith(q)) || searchKey(p.name).startsWith(q));
+    const me = this.s.username && this.s.username.startsWith(q)
+      ? [{ userId: 'me', name: 'Toi', username: this.s.username, code: this.s.me, relation: 'self' as const, wardrobeVisibility: 'private' as const }] : [];
+    return [...me, ...hits.slice(0, 15).map((p) => ({ userId: p.userId, name: p.name, username: p.username, code: p.code, relation: this.relation(p.userId), wardrobeVisibility: p.visibility }))];
+  }
+
+  async profile(userId: string): Promise<PublicProfile | null> {
+    const p = person(userId);
+    if (!p) return null;
+    const relation = this.relation(userId);
+    const visible = p.visibility === 'public' || (p.visibility === 'friends' && relation === 'friend');
+    return { userId, name: p.name, username: p.username, code: p.code, relation, wardrobeVisibility: p.visibility, wardrobe: visible && p.wardrobe ? WARDROBES[p.wardrobe] : null };
+  }
 
   async send(raw: string): Promise<SendResult> {
     const code = normalizeCode(raw);
@@ -102,9 +200,10 @@ export class DemoFriends implements FriendsBackend {
     if (d.outgoing.some((r) => r.code === code)) return 'already_sent';
     const inc = d.incoming.find((r) => r.code === code);
     if (inc) { await this.respond(inc.id, true); return 'accepted'; }
-    const who = LATER[this.s.pool % LATER.length];
-    this.s.pool++;
-    const req: FriendRequest = { id: `demo-out-${code}`, userId: `demo-${code}`, name: who.name, code, at: new Date().toISOString() };
+    const known = personByCode(code);
+    const who = known ? { name: known.name.split(' ')[0], share: LATER.find((l) => known.name.startsWith(l.name))?.share ?? { streak: streak(3, 8, 'chaussette'), outfit: null, outfitPrivate: true } } : LATER[this.s.pool % LATER.length];
+    if (!known) this.s.pool++;
+    const req: FriendRequest = { id: `demo-out-${code}`, userId: known?.userId ?? `demo-${code}`, name: who.name, username: known?.username ?? null, code, at: new Date().toISOString() };
     d.outgoing.unshift(req);
     this.changed();
     // In the demo, the other person accepts a few seconds later.

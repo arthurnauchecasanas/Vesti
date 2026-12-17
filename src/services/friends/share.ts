@@ -3,12 +3,21 @@ import type { AppState, Garment, Outfit, OutfitItems, Slot } from '../../domain/
 import { addDays, reconcile } from '../streak/streak';
 import { streakOf } from '../../store/store';
 import { todayKey } from '../../lib/util';
-import type { FriendShare, SharedOutfit, SharedPiece, SharedStreak } from './types';
+import type { FriendShare, SharedGarment, SharedOutfit, SharedPiece, SharedStreak } from './types';
 
 const THUMB = 160;
 
-/** Shrinks a photo to a small thumbnail so a shared outfit stays light. */
-async function thumbnail(dataUrl: string): Promise<string | undefined> {
+const thumbs = new Map<string, Promise<string | undefined>>();
+
+/** Shrinks a photo to a small thumbnail so a shared outfit or wardrobe stays light (cached per photo). */
+function thumbnail(dataUrl: string): Promise<string | undefined> {
+  const key = `${dataUrl.length}:${dataUrl.slice(-64)}`;
+  let t = thumbs.get(key);
+  if (!t) { t = makeThumbnail(dataUrl); thumbs.set(key, t); }
+  return t;
+}
+
+async function makeThumbnail(dataUrl: string): Promise<string | undefined> {
   try {
     const img = new Image();
     img.src = dataUrl;
@@ -69,7 +78,34 @@ export async function buildShare(state: AppState): Promise<FriendShare> {
   const outfitPrivate = (p.outfitVisibility ?? 'private') === 'private';
   const o = outfitPrivate ? undefined : todaysOutfit(state);
   const outfit = o ? await sharedOutfitOf(state, o) : null;
-  return { streak, outfit, outfitPrivate };
+  const wardrobeVisibility = p.wardrobeVisibility ?? 'private';
+  const wardrobe = wardrobeVisibility === 'private' ? null : await sharedWardrobe(state);
+  return { streak, outfit, outfitPrivate, wardrobe, wardrobeVisibility };
+}
+
+/** At most this many pieces are shared (favourites and most worn first), to keep it light. */
+export const MAX_SHARED_PIECES = 80;
+
+/** My wardrobe in the light format shown to friends (or to everyone): no wear counts, notes or laundry state. */
+export async function sharedWardrobe(state: AppState): Promise<SharedGarment[]> {
+  const pieces = [...state.wardrobe]
+    .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || b.wearCount - a.wearCount)
+    .slice(0, MAX_SHARED_PIECES);
+  const out: SharedGarment[] = [];
+  for (const g of pieces) {
+    out.push({
+      id: g.id, name: g.name, category: g.category, subtype: g.subtype, color: g.color, colorHex: g.colorHex,
+      ...(g.material ? { material: g.material } : {}), ...(g.brand ? { brand: g.brand } : {}), ...(g.favorite ? { favorite: true } : {}),
+      ...(g.photo ? { photo: await thumbnail(g.photo) } : {}),
+    });
+  }
+  return out;
+}
+
+/** A shared piece as a pseudo-garment, so GarmentVisual can draw it. */
+export function garmentOf(p: SharedGarment): Garment {
+  return { id: p.id, name: p.name, category: p.category, subtype: p.subtype, color: p.color, colorHex: p.colorHex, material: p.material, brand: p.brand,
+    photo: p.photo, favorite: p.favorite, styles: [], warmth: 2, formality: 3, wearCount: 0, createdAt: '' };
 }
 
 /** A shared outfit as pseudo-garments + items, so OutfitBoard can draw it. */

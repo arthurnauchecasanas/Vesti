@@ -4,6 +4,7 @@ import { useAuth } from '../store/auth';
 import { AccountSheet, type AccountMode } from '../components/AccountSheet';
 import { AvatarSheet } from '../components/AvatarSheet';
 import { Avatar } from '../components/Avatar';
+import { UsernameEditor, WardrobeVisibilityField } from '../components/People';
 import { useVesti, streakOf } from '../store/store';
 import { Chip, Logo, Segmented, Switch } from '../components/ui';
 import { COLORS, FITS } from '../domain/catalog';
@@ -56,6 +57,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
               <span className="grow"><b>Photo de profil</b><br /><span className="muted small">{p.avatar ? 'Changer ou retirer ta photo' : 'Ajoute une photo depuis la caméra ou ta galerie'}</span></span>
               <ChevronRight size={18} className="muted" />
             </button>
+            <UsernameEditor />
             <label className="list-row">
               <span className="grow"><b>Prénom</b></span>
               <input className="input settings-input" value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ton prénom" maxLength={30} aria-label="Prénom" />
@@ -102,7 +104,8 @@ export function Settings({ onClose }: { onClose: () => void }) {
           </div>
           <p className="muted small" style={{ margin: '-4px 0 12px' }}>{visibility === 'private'
             ? 'Ta tenue reste sur ton téléphone. Tes amis voient seulement un cadenas.'
-            : 'Tes amis voient la tenue que tu portes aujourd’hui (ou ton look du jour), jamais le reste de ton dressing.'}</p>
+            : 'Tes amis voient la tenue que tu portes aujourd’hui (ou ton look du jour).'}</p>
+          <WardrobeVisibilityField />
           <div className="list">
             <div className="list-row">
               <span className="grow"><b>Partager ma série</b><br /><span className="muted small">Tes amis voient tes jours de série et ton patch, pour comparer</span></span>
@@ -110,7 +113,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
             </div>
             <div className="list-row">
               <Lock size={18} />
-              <span className="grow"><b>Ton dressing reste privé</b><br /><span className="muted small">Tes vêtements et tes looks sauvegardés ne sont jamais montrés à tes amis.</span></span>
+              <span className="grow"><b>Toujours privé</b><br /><span className="muted small">Tes looks sauvegardés, ce qui est au sale et le nombre de fois où tu portes une pièce ne sont jamais montrés.</span></span>
             </div>
           </div>
         </section>

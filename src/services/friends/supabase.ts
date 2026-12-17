@@ -6,7 +6,8 @@
  * Configuration: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY at build time, and the signed-in user's
  * access token, given by setFriendsAuth() once Supabase Auth is wired into the app.
  */
-import type { FriendShare, FriendsBackend, FriendsData, SendResult } from './types';
+import type { FriendShare, FriendsBackend, FriendsData, PersonResult, PublicProfile, SendResult, UsernameResult } from './types';
+import { normalizeUsername, isValidUsername } from './username';
 
 const URL_ = ((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '').replace(/\/$/, '');
 const ANON = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '';
@@ -50,8 +51,22 @@ export class SupabaseFriends implements FriendsBackend {
   async cancel(id: string) { await friendsRpc('cancel_friend_request', { request_id: id }); }
   async remove(friendId: string) { await friendsRpc('remove_friend', { friend_id: friendId }); }
   async publish(share: FriendShare) {
-    await friendsRpc('publish_friend_share', { streak: share.streak, outfit: share.outfit, outfit_private: share.outfitPrivate });
+    await friendsRpc('publish_friend_share', {
+      streak: share.streak, outfit: share.outfit, outfit_private: share.outfitPrivate,
+      wardrobe: share.wardrobe ?? null, wardrobe_visibility: share.wardrobeVisibility ?? 'private',
+    });
   }
+  async myUsername() {
+    const rows = await friendsRpc<{ username: string | null }[]>('my_friend_code', {});
+    return (rows[0] as { username?: string | null } | undefined)?.username ?? null;
+  }
+  async setUsername(raw: string): Promise<UsernameResult> {
+    const u = normalizeUsername(raw);
+    if (!isValidUsername(u)) return 'invalid';
+    return friendsRpc<UsernameResult>('set_username', { new_username: u });
+  }
+  async search(query: string) { return friendsRpc<PersonResult[]>('search_people', { query }); }
+  async profile(userId: string) { return friendsRpc<PublicProfile | null>('get_profile', { person_id: userId }); }
   subscribe(l: () => void) {
     // Friends may accept or post their outfit at any time: refresh when the app comes back to the front.
     const on = () => document.visibilityState === 'visible' && l();

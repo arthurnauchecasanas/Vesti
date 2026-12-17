@@ -91,6 +91,8 @@ export interface Profile {
   outfitVisibility?: 'private' | 'friends';
   /** My friends see my series and can compare it with theirs (default: yes). */
   shareStreak?: boolean;
+  /** Who can browse my wardrobe: only me (default), my friends, or anyone who finds my username. */
+  wardrobeVisibility?: 'private' | 'friends' | 'public';
   /** Profile photo: square JPEG data: URL (256 px), shown in a circle. Missing = initial letter. */
   avatar?: string;
 }

@@ -23,7 +23,7 @@ export function randomCode(): string {
 
 /** Invitation link carried by the QR code. Falls back to the public site when the app runs inside a preview. */
 export function inviteLink(code: string): string {
-  const origin = /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost/.test(location.host) ? location.origin : 'https://vesti.kalak.xyz';
+  const origin = /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost/.test(location.host) ? location.origin : 'https://vesty-ddfp.netlify.app';
   return `${origin}/#${INVITE_HASH}=${code}`;
 }
 
