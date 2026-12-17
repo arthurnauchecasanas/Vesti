@@ -8,6 +8,8 @@ import { enableWheelToHorizontalScroll } from './lib/wheelScroll';
 if (import.meta.env.MODE === 'test') (window as unknown as Record<string, unknown>).__cleanPhoto = cleanPhoto;
 
 enableWheelToHorizontalScroll();
+// Netlify adds a "Powered by Netlify" badge at the bottom right: the tab bar keeps a strip for it.
+if (/(^|\.)netlify\.app$/.test(location.hostname)) document.documentElement.classList.add('on-netlify');
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 

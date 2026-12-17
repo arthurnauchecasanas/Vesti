@@ -34,8 +34,8 @@
   --logo: 'Bodoni Moda', 'Didot', serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-  /* Place réservée sous la barre d'onglets pour le badge « Powered by Netlify » (bas à droite). */
-  --badge-b: 48px;
+  /* Bande sous les onglets pour le badge « Powered by Netlify » (bas à droite), seulement sur Netlify (classe posée dans main.tsx). */
+  --badge-b: 0px;
 }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; }
@@ -896,3 +896,12 @@ html[data-theme="dark"] .patch.out { opacity: .4; }
 .occasion-ideas { margin-top: 12px; }
 .chip:disabled { opacity: .5; }
 .occasion-tag { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--accent); box-shadow: var(--inset-sm, inset 0 0 0 1px var(--line)); }
+
+/* ── Barre d'onglets collée en bas ───────────────────────────────────────
+   Elle descend jusqu'au bord de l'écran. Sur Netlify, une bande vide en bas de la barre
+   accueille le badge « Powered by Netlify », sous les libellés, qui restent lisibles. */
+html.on-netlify { --badge-b: 46px; }
+.tabbar { left: 0; right: 0; bottom: 0; height: auto; border-radius: 28px 28px 0 0; padding: 8px 10px calc(8px + var(--badge-b) + var(--safe-b));
+  box-shadow: 0 -8px 22px -12px var(--lo, rgba(60, 42, 25, .35)), 0 -1px 0 var(--hi, transparent); }
+.screen { padding-bottom: calc(104px + var(--badge-b) + var(--safe-b)); }
+.selbar { bottom: calc(90px + var(--badge-b) + var(--safe-b)); }
