@@ -23,7 +23,7 @@ Sur Render, Railway ou Fly.io : nouveau service depuis ce dossier (le `Dockerfil
 `ANTHROPIC_API_KEY=sk-ant-...`, c'est tout. Le site détecte tout seul que l'IA est disponible (`/health`).
 Sans Docker : commande de build `npm install && npm run build`, commande de démarrage `npm start`.
 
-**Option Netlify (site + IA, depuis GitHub).** `netlify.toml` est prêt : build `npm run build`, publication `dist/`,
+**Option Netlify (site + IA, depuis GitHub).** Pour économiser les crédits, un push ne déploie que si le message du commit contient `[deploy]` (règle `ignore` de `netlify.toml`) ; sinon Netlify annule le build sans rien consommer. `netlify.toml` est prêt : build `npm run build`, publication `dist/`,
 et l'API (`/api/ai/*`, `/health`) tourne en Netlify Function (`netlify/functions/api.mts`, même code que `server/app.ts`).
 Dans Netlify : importer le dépôt, ajouter `ANTHROPIC_API_KEY` (et éventuellement `VESTI_MODEL`) dans les variables d'environnement.
 Attention : une fonction Netlify est coupée après 10 s par défaut (26 s sur demande en plan Pro) ; si la génération de tenues

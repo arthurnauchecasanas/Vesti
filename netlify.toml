@@ -3,6 +3,10 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # Économie de crédits Netlify : chaque déploiement de production coûte 15 crédits.
+  # Un push sur GitHub ne déploie donc PAS, sauf si le message du dernier commit contient [deploy].
+  # (Code de sortie 0 = Netlify annule le build, sans déploiement ni crédit ; 1 = il construit et déploie.)
+  ignore = "git log -1 --pretty=%B | grep -qF '[deploy]' && exit 1 || exit 0"
 
 [build.environment]
   NODE_VERSION = "22"
