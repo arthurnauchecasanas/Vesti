@@ -262,28 +262,145 @@ const SHAPES: Record<Subtype, Shape> = {
   },
 };
 
-export function GarmentArt({ subtype, color, size = '100%' }: { subtype: Subtype; color: string; size?: number | string }) {
+/** Creases (shadow) and raised folds (light), drawn soft and clipped to the garment. */
+const TOP_FOLDS = { dark: 'M66 82 Q72 96 69 116 M134 82 Q128 96 131 116 M70 146 Q84 152 98 148 M108 152 Q120 147 130 150', light: 'M84 60 Q90 100 86 150 M116 64 Q112 104 118 146' };
+const LONG_FOLDS = { dark: TOP_FOLDS.dark + ' M48 92 Q55 100 52 112 M152 92 Q145 100 148 112 M42 128 Q48 134 46 142 M158 128 Q152 134 154 142', light: TOP_FOLDS.light + ' M50 72 Q56 100 50 140 M150 72 Q144 100 150 140' };
+const LEG_FOLDS = { dark: 'M96 74 Q90 96 92 118 M104 74 Q110 96 108 118 M68 112 Q76 118 88 114 M112 114 Q124 118 132 112 M66 152 Q76 156 86 152 M114 152 Q124 156 134 152', light: 'M74 50 Q80 110 76 170 M126 50 Q120 110 124 170' };
+const FOLDS: Partial<Record<Subtype, { dark: string; light: string }>> = {
+  tshirt: TOP_FOLDS, polo: TOP_FOLDS, longsleeve: LONG_FOLDS, knit: LONG_FOLDS, shirt: LONG_FOLDS, hoodie: LONG_FOLDS,
+  trousers: LEG_FOLDS, jeans: LEG_FOLDS,
+  shorts: { dark: 'M96 66 Q92 84 94 100 M104 66 Q108 84 106 100 M64 110 Q76 114 88 110', light: 'M74 66 Q78 100 72 128 M126 66 Q122 100 128 128' },
+  skirt: { dark: 'M90 60 Q84 110 74 160 M110 60 Q116 110 126 160', light: 'M100 60 Q100 110 100 164' },
+  coat: { dark: 'M62 96 Q66 140 62 182 M138 96 Q134 140 138 182 M48 96 Q55 104 52 120 M152 96 Q145 104 148 120 M84 120 Q90 150 86 184', light: 'M74 60 Q80 120 76 184 M126 60 Q120 120 124 184' },
+  jacket: { dark: 'M64 96 Q68 124 64 152 M136 96 Q132 124 136 152 M48 96 Q55 104 52 120 M152 96 Q145 104 148 120', light: 'M80 56 Q84 100 80 150 M120 56 Q116 100 120 150' },
+  blazer: { dark: 'M64 96 Q68 130 64 166 M136 96 Q132 130 136 166 M48 96 Q55 104 52 120 M152 96 Q145 104 148 120', light: 'M80 60 Q84 110 80 166 M120 60 Q116 110 120 166' },
+  puffer: { dark: 'M60 70 Q100 76 140 70 M60 94 Q100 100 140 94 M60 118 Q100 124 140 118 M60 142 Q100 148 140 142', light: 'M60 62 Q100 66 140 62 M60 86 Q100 90 140 86 M60 110 Q100 114 140 110 M60 134 Q100 138 140 134 M60 158 Q100 162 140 158' },
+  sneakers: { dark: 'M60 124 Q100 128 160 126', light: 'M60 104 Q90 96 120 96 M130 108 Q150 110 164 120' },
+  boots: { dark: 'M64 60 Q66 90 62 120', light: 'M70 48 Q74 80 70 116 M110 108 Q140 112 160 122' },
+  loafers: { dark: 'M50 126 Q100 130 160 128', light: 'M60 110 Q100 104 140 108' },
+  derbies: { dark: 'M50 126 Q100 130 160 128', light: 'M60 108 Q100 100 140 106' },
+  beanie: { dark: 'M60 110 Q100 116 140 110', light: 'M80 64 Q74 90 78 104' },
+  cap: { dark: 'M58 116 Q100 112 146 116', light: 'M80 74 Q70 92 72 110' },
+  scarf: { dark: 'M86 60 Q90 90 88 118 M120 40 Q124 90 122 140', light: 'M76 40 Q80 80 78 110' },
+  bag: { dark: 'M60 150 Q100 156 150 150 M70 96 Q74 130 68 164', light: 'M120 96 Q126 130 122 166' },
+};
+
+type Texture = 'twill' | 'rib' | 'waffle' | 'oxford' | 'quilt' | 'mesh' | 'leather' | 'suede' | 'wool' | 'cotton' | 'none';
+
+function textureFor(subtype: Subtype, material = ''): Texture {
+  const m = material.toLowerCase();
+  if (subtype === 'watch' || subtype === 'sunglasses') return 'none';
+  if (m.includes('denim') || m.includes('jean') || subtype === 'jeans') return 'twill';
+  if (m.includes('cuir') || m.includes('vernis')) return 'leather';
+  if (m.includes('daim') || m.includes('nubuck') || m.includes('velours')) return 'suede';
+  if (m.includes('mesh') || m.includes('maille filet')) return 'mesh';
+  if (subtype === 'puffer' || m.includes('nylon') || m.includes('polyester')) return 'quilt';
+  if (subtype === 'knit' || subtype === 'beanie' || subtype === 'scarf' || m.includes('cachemire') || m.includes('mérinos')) return 'rib';
+  if (subtype === 'longsleeve') return 'waffle';
+  if (subtype === 'shirt') return 'oxford';
+  if (m.includes('laine') || m.includes('flanelle') || m.includes('tweed') || m.includes('molleton')) return 'wool';
+  return 'cotton';
+}
+
+/** Grain shared by every illustration: one small noise tile, rendered once. */
+let grainUrl: string | null | undefined;
+function grain(): string | null {
+  if (grainUrl !== undefined) return grainUrl;
+  grainUrl = null;
+  try {
+    const n = 96, c = document.createElement('canvas');
+    c.width = c.height = n;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const img = ctx.createImageData(n, n);
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < n * n; i++) {
+        const v = 128 + (rnd() - 0.5) * 150;
+        img.data.set([v, v, v, 255], i * 4);
+      }
+      ctx.putImageData(img, 0, 0);
+      grainUrl = c.toDataURL('image/png');
+    }
+  } catch { /* no canvas: plain fabric */ }
+  return grainUrl;
+}
+
+const GRAIN_STRENGTH: Record<Texture, number> = { twill: .14, rib: .08, waffle: .06, oxford: .06, quilt: .04, mesh: .06, leather: .03, suede: .2, wool: .16, cotton: .07, none: 0 };
+
+function Weave({ id, t, line }: { id: string; t: Texture; line: string }) {
+  const p = (w: number, h: number, body: ReactNode, rotate = 0) => (
+    <pattern id={id} width={w} height={h} patternUnits="userSpaceOnUse" patternTransform={rotate ? `rotate(${rotate})` : undefined}>{body}</pattern>
+  );
+  switch (t) {
+    case 'twill': return p(3, 3, <><path d="M0 3 L3 0" stroke="#fff" strokeOpacity=".22" strokeWidth=".7" /><path d="M-1 1 L1 -1 M2 4 L4 2" stroke="#000" strokeOpacity=".12" strokeWidth=".5" /></>);
+    case 'rib': return p(4, 5, <path d="M0 0 L2 2.6 L4 0 M0 2.5 L2 5.1 L4 2.5" stroke={line} strokeOpacity=".32" strokeWidth=".55" fill="none" />);
+    case 'waffle': return p(4, 4, <path d="M0 .5 H4 M.5 0 V4" stroke={line} strokeOpacity=".14" strokeWidth=".6" />);
+    case 'oxford': return p(2, 2, <path d="M0 .5 H2 M.5 0 V2" stroke="#fff" strokeOpacity=".16" strokeWidth=".45" />);
+    case 'mesh': return p(3, 3, <circle cx="1.5" cy="1.5" r=".7" fill="#000" fillOpacity=".18" />);
+    case 'cotton': return p(2.4, 2.4, <path d="M0 1.2 H2.4" stroke="#000" strokeOpacity=".05" strokeWidth=".5" />);
+    default: return null;
+  }
+}
+
+export function GarmentArt({ subtype, color, material, size = '100%' }: { subtype: Subtype; color: string; material?: string; size?: number | string }) {
   const id = useId().replace(/:/g, '');
   const sh = SHAPES[subtype] ?? SHAPES.tshirt;
-  const dark = luminance(color) < 0.32;
+  const lum = luminance(color);
+  const dark = lum < 0.32;
   const line = dark ? shade(color, 0.32) : shade(color, -0.32);
   const soft = dark ? shade(color, 0.18) : shade(color, -0.16);
-  const soleColor = luminance(color) > 0.82 ? '#e4ddd1' : subtype === 'sneakers' ? '#f4f0e8' : '#2b2420';
+  const soleColor = lum > 0.82 ? '#e4ddd1' : subtype === 'sneakers' ? '#f4f0e8' : '#2b2420';
+  const isFlat = sh.ground === undefined; // clothes laid flat (shadow all around) vs objects standing (ground shadow)
   const ground = sh.ground ?? 190;
+  const tex = textureFor(subtype, material);
+  const g = tex === 'none' ? null : grain();
+  const folds = FOLDS[subtype];
+  const all = [...(sh.under ?? []), ...sh.body].join(' ');
+  const hasWeave = !['quilt', 'leather', 'suede', 'wool', 'none'].includes(tex);
+  // Shadows read on dark fabric too: deepen them less, lift highlights more.
+  const shadowOp = dark ? .45 : .3;
+  const lightOp = dark ? .1 : .38;
+  const deep = dark ? '#000' : shade(color, -0.42);
   return (
     <svg viewBox="0 0 200 200" width={size} height={size} role="img" aria-hidden="true" style={{ color, display: 'block' }}>
       <defs>
         <linearGradient id={`v${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".28" />
-          <stop offset=".45" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity=".16" />
+          <stop offset="0" stopColor="#fff" stopOpacity={dark ? .14 : .26} />
+          <stop offset=".5" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity=".2" />
         </linearGradient>
+        <radialGradient id={`s${id}`} cx=".36" cy=".26" r=".6">
+          <stop offset="0" stopColor="#fff" stopOpacity={tex === 'leather' || tex === 'quilt' ? (dark ? .3 : .45) : dark ? .1 : .18} />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id={`c${id}`}><path d={all} /></clipPath>
         <filter id={`b${id}`} x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="4" /></filter>
+        <filter id={`f${id}`} x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.2" /></filter>
+        <filter id={`e${id}`} x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5" /></filter>
+        <filter id={`d${id}`} x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.6" floodColor="#2a1f14" floodOpacity=".26" /></filter>
+        {g && <pattern id={`g${id}`} width="48" height="48" patternUnits="userSpaceOnUse"><image href={g} width="48" height="48" /></pattern>}
+        {hasWeave && <Weave id={`w${id}`} t={tex} line={line} />}
       </defs>
-      <ellipse cx="100" cy={ground} rx="62" ry="5" fill="#3a2a1c" opacity=".14" filter={`url(#b${id})`} />
-      {sh.under?.map((d, i) => <g key={'u' + i}><path d={d} fill={shade(color, dark ? 0.08 : -0.1)} /><path d={d} fill={`url(#v${id})`} /></g>)}
-      {sh.sole && <path d={sh.sole} fill={soleColor} stroke={shade(soleColor.startsWith('#') ? soleColor : '#888888', -0.15)} strokeWidth="0.8" />}
-      {sh.body.map((d, i) => <g key={i}><path d={d} fill={color} /><path d={d} fill={`url(#v${id})`} /><path d={d} fill="none" stroke={line} strokeOpacity=".35" strokeWidth="1" /></g>)}
+      {!isFlat && <ellipse cx="100" cy={ground} rx="62" ry="5" fill="#3a2a1c" opacity=".2" filter={`url(#b${id})`} />}
+      <g filter={isFlat ? `url(#d${id})` : undefined}>
+        {sh.under?.map((d, i) => <path key={'u' + i} d={d} fill={shade(color, dark ? 0.08 : -0.12)} />)}
+        {sh.sole && <path d={sh.sole} fill={soleColor} stroke={shade(soleColor.startsWith('#') ? soleColor : '#888888', -0.2)} strokeWidth="0.8" />}
+        {sh.body.map((d, i) => <path key={i} d={d} fill={color} />)}
+      </g>
+      {sh.sole && <path d={sh.sole} fill="none" stroke="#000" strokeOpacity=".12" strokeWidth="1" strokeDasharray="1 2.5" transform="translate(0 -3)" />}
+      <g clipPath={`url(#c${id})`}>
+        {hasWeave && <rect width="200" height="200" fill={`url(#w${id})`} />}
+        {g && <rect width="200" height="200" fill={`url(#g${id})`} opacity={GRAIN_STRENGTH[tex]} style={{ mixBlendMode: 'overlay' }} />}
+        {tex === 'quilt' && <rect width="200" height="200" fill={`url(#v${id})`} />}
+        <rect width="200" height="200" fill={`url(#v${id})`} />
+        <rect width="200" height="200" fill={`url(#s${id})`} />
+        {folds && <path d={folds.dark} stroke={deep} strokeOpacity={shadowOp} strokeWidth="4.5" fill="none" strokeLinecap="round" filter={`url(#f${id})`} />}
+        {folds && <path d={folds.light} stroke="#fff" strokeOpacity={lightOp} strokeWidth="8" fill="none" strokeLinecap="round" filter={`url(#e${id})`} />}
+        {/* Volume: the fabric darkens where it turns away at the edges. */}
+        <path d={all} stroke={deep} strokeOpacity={dark ? .4 : .3} strokeWidth="10" fill="none" filter={`url(#e${id})`} />
+      </g>
+      {sh.body.map((d, i) => <path key={'o' + i} d={d} fill="none" stroke={line} strokeOpacity=".4" strokeWidth=".9" />)}
       <g strokeLinecap="round" strokeLinejoin="round">{sh.details(line, soft)}</g>
     </svg>
   );
