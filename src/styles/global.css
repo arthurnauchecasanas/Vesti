@@ -885,3 +885,14 @@ html[data-theme="dark"] .patch.out { opacity: .4; }
 .chat-compose .input { height: 46px; border-radius: 999px; }
 .chat-compose .send { color: var(--accent); }
 .chat-compose .icon-btn:disabled { opacity: .45; }
+
+/* ── Occasion ("Une occasion ?") ──────────────────────────────────────── */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.occasion { padding: 18px; }
+.occasion-head { display: flex; align-items: center; gap: 8px; color: var(--accent); margin-bottom: 4px; }
+.occasion-head .h2 { color: var(--ink); }
+.occasion-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.occasion-row .btn { height: 50px; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.occasion-ideas { margin-top: 12px; }
+.chip:disabled { opacity: .5; }
+.occasion-tag { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--accent); box-shadow: var(--inset-sm, inset 0 0 0 1px var(--line)); }

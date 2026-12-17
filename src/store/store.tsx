@@ -6,6 +6,7 @@ import { AccountError, api, type Session } from '../services/account/api';
 import { loadMeta, push, saveMeta, unpack } from '../services/account/sync';
 import { emptyTaste, learn, outfitIds, describeTaste } from '../services/stylist/taste';
 import { generateLocal, canGenerate, type StyleContext } from '../services/stylist/engine';
+import { parseOccasion } from '../services/stylist/occasion';
 import { resolveAI, AIError, type StylistAI } from '../services/ai';
 import { uid, todayKey, isToday } from '../lib/util';
 import { patchLabel, checkIn, emptyStreak, normalizeStreak, reconcile, MILESTONES, type PatchId, type Streak } from '../services/streak/streak';
@@ -146,7 +147,7 @@ interface Ctx {
   aiReady: boolean;
   toast: (text: string, tone?: Toast['tone']) => void;
   toasts: Toast[];
-  generate: (opts?: { count?: number; today?: boolean; keep?: Partial<OutfitItems>; forceLocal?: boolean }) => Promise<Outfit[]>;
+  generate: (opts?: { count?: number; today?: boolean; keep?: Partial<OutfitItems>; forceLocal?: boolean; occasion?: string }) => Promise<Outfit[]>;
   generating: boolean;
   styleContext: () => StyleContext;
   storageWarning: string | null;
@@ -292,10 +293,12 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
     const keptIds = opts.keep ? [opts.keep.top, opts.keep.bottom, opts.keep.shoes, opts.keep.outerwear, ...(opts.keep.accessories ?? [])].filter(Boolean) : [];
     if (keptIds.some((id) => !clean.some((g) => g.id === id))) { toast('Cette pièce est au sale.', 'error'); return []; }
     const count = opts.count ?? 1;
+    const occasion = parseOccasion(opts.occasion);
     setGenerating(true);
     const make = (p: { items: OutfitItems; title: string; explanation: string }, source: Outfit['source']): Outfit => ({
       id: uid('o'), items: p.items, title: p.title, explanation: p.explanation, source,
       createdAt: new Date().toISOString(), weather: { tempC: s.weather.tempC, condition: s.weather.condition },
+      ...(occasion ? { occasion: occasion.text } : {}),
     });
     let outfits: Outfit[] = [];
     try {
@@ -305,6 +308,7 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
             wardrobe: clean, profile: s.profile, weather: s.weather,
             tasteSummary: describeTaste(s.taste, s.wardrobe),
             recentOutfits: s.outfits.slice(0, 5).map((o) => o.items), count, keep: opts.keep,
+            ...(occasion ? { occasion: occasion.text } : {}),
           });
           outfits = props.slice(0, count).map((p) => make(p, 'claude'));
         } catch (e) {
@@ -316,7 +320,7 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
         }
       }
       if (outfits.length < count) {
-        const local = generateLocal(styleContext(), count - outfits.length, opts.keep);
+        const local = generateLocal({ ...styleContext(), occasion }, count - outfits.length, opts.keep);
         if (!ai || s.engine === 'local' || opts.forceLocal) await new Promise((r) => setTimeout(r, 650)); // let the loading state breathe
         outfits = [...outfits, ...local.map((c) => make(c, 'local'))];
       }

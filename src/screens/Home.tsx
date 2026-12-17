@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Heart, RefreshCw, ArrowRight, Sparkles, Check, ScanLine, Plus, Cpu, WashingMachine, Users, UserPlus } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Heart, RefreshCw, ArrowRight, Sparkles, Check, ScanLine, Plus, Cpu, WashingMachine, Users, UserPlus, CalendarHeart } from 'lucide-react';
 import { outfitIds } from '../services/stylist/taste';
 import { useVesti } from '../store/store';
 import { useNav } from '../lib/nav';
@@ -16,6 +16,7 @@ import { StreakSheet } from '../components/StreakSheet';
 import { useFriends } from '../store/friends';
 import { FriendAvatar, StreakPill } from '../components/FriendsSheet';
 import { boardOf, isFresh, liveCurrent } from '../services/friends/share';
+import { MAX_OCCASION, OCCASION_IDEAS } from '../services/stylist/occasion';
 
 export function SourceBadge({ o }: { o: Outfit }) {
   return o.source === 'claude'
@@ -150,6 +151,8 @@ export function Home() {
         </section>
       )}
 
+      {ready.ready && <OccasionCard />}
+
       {state.onboarded && <FriendsLooks />}
 
       {ready.ready && (
@@ -205,6 +208,42 @@ function FriendsLooks() {
           <div><UserPlus size={20} style={{ margin: '0 auto 8px' }} />{looks.length ? 'Ajouter un ami' : f.data.friends.length ? 'Tes amis n’ont pas encore partagé leur look du jour' : 'Ajoute tes amis par QR code ou code d’ami'}</div>
         </button>
       </div>
+    </section>
+  );
+}
+
+/** "Where are you going?": an outfit for one event only (restaurant date, job interview…). */
+function OccasionCard() {
+  const { state, generate, generating, toast } = useVesti();
+  const nav = useNav();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const cleanReady = canGenerate(state.wardrobe.filter((g) => !g.dirty));
+  const submit = async (e?: FormEvent, value = text) => {
+    e?.preventDefault();
+    const occasion = value.trim();
+    if (!occasion || busy || generating) return;
+    if (!cleanReady) { toast('Il manque un haut, un bas ou des chaussures propres.', 'error'); return; }
+    setBusy(true);
+    const [o] = await generate({ occasion });
+    setBusy(false);
+    if (o) nav.openOutfit(o.id);
+  };
+  return (
+    <section className="section">
+      <form className="card occasion" onSubmit={submit}>
+        <div className="occasion-head"><CalendarHeart size={20} /><h2 className="h2">Une occasion ?</h2></div>
+        <p className="muted small" style={{ margin: '0 0 12px' }}>Dis où tu vas, VESTY compose une tenue rien que pour ça, avec ton dressing.</p>
+        <label className="sr-only" htmlFor="occasion-input">Où vas-tu ?</label>
+        <div className="occasion-row">
+          <input id="occasion-input" className="input" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_OCCASION}
+            placeholder="Ex. un restau en amoureux ce soir" enterKeyHint="go" autoComplete="off" />
+          <button type="submit" className="btn btn-primary" disabled={!text.trim() || busy || generating}>{busy ? <RefreshCw size={17} className="spin" /> : <Sparkles size={17} />}<span>{busy ? 'Je compose…' : 'Ma tenue'}</span></button>
+        </div>
+        <div className="chips occasion-ideas">
+          {OCCASION_IDEAS.map((idea) => <button key={idea} type="button" className="chip" disabled={busy || generating} onClick={() => { setText(idea); submit(undefined, idea); }}>{idea}</button>)}
+        </div>
+      </form>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, Heart, ThumbsUp, ThumbsDown, Repeat, Check, Shirt, WashingMachine } from 'lucide-react';
+import { ChevronLeft, Heart, ThumbsUp, ThumbsDown, Repeat, Check, Shirt, WashingMachine, CalendarHeart } from 'lucide-react';
 import { useVesti } from '../store/store';
 import { OutfitBoard } from '../components/OutfitBoard';
 import { GarmentVisual } from '../components/GarmentVisual';
@@ -56,6 +56,7 @@ export function OutfitDetail({ id, onClose }: { id: string; onClose: () => void 
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}><SourceBadge o={o} />
           {o.weather && <span className="tag">{o.weather.tempC}°C</span>}</div>
+        {o.occasion && <p className="occasion-tag"><CalendarHeart size={14} /> Pour : {o.occasion}</p>}
         <h1 className="h1">{o.title}</h1>
         <p className="lead">{o.explanation}</p>
 

@@ -70,6 +70,8 @@ export interface Outfit {
   feedback?: 'like' | 'dislike';
   wornAt?: string;
   weather?: { tempC: number; condition: WeatherCondition };
+  /** The event it was composed for, in the user's words. */
+  occasion?: string;
 }
 
 export interface Profile {

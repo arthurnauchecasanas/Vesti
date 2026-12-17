@@ -8,6 +8,7 @@ import type { Garment, Outfit, OutfitItems, Profile, Slot, StyleTag, Taste, Weat
 import { styleLabel } from '../../domain/catalog';
 import { colorHarmony, family, isNeutral } from './harmony';
 import { outfitIds, pairKey } from './taste';
+import type { OccasionHint } from './occasion';
 
 export interface StyleContext {
   wardrobe: Garment[];
@@ -15,6 +16,8 @@ export interface StyleContext {
   taste: Taste;
   weather: Weather;
   recent: Outfit[];
+  /** An event the outfit is for ("restau en amoureux"): overrides the usual formality. */
+  occasion?: OccasionHint | null;
 }
 
 export interface Candidate {
@@ -78,7 +81,15 @@ export function scoreOutfit(items: OutfitItems, ctx: StyleContext): number {
   const mean = forms.reduce((a, b) => a + b, 0) / forms.length;
   const spread = Math.max(...forms) - Math.min(...forms);
   s -= Math.max(0, spread - 1.5) * 0.6;
-  s -= Math.abs(mean - profile.formality) * 0.25;
+  const occ = ctx.occasion;
+  s -= Math.abs(mean - (occ ? occ.formality : profile.formality)) * (occ ? 1.1 : 0.25);
+  if (occ) {
+    s += (g.filter((x) => x.styles.some((t) => occ.favour.includes(t))).length / g.length) * 1.4;
+    s -= g.filter((x) => x.styles.some((t) => occ.avoid.includes(t)) && !x.styles.some((t) => occ.favour.includes(t))).length * 0.7;
+    // Nothing too casual for a dressy event, nothing too formal for sport.
+    if (occ.formality >= 4) s -= core.filter((x) => x.formality <= 1).length * 0.9;
+    if (occ.formality <= 1) s -= core.filter((x) => x.formality >= 4).length * 0.9;
+  }
 
   const body = core.filter((x) => x.category === 'top' || x.category === 'bottom');
   const warmth = body.reduce((a, b) => a + b.warmth, 0) / Math.max(1, body.length);
@@ -162,6 +173,9 @@ export function describe(items: OutfitItems, ctx: StyleContext): { title: string
   const explanation =
     `${top?.name} et ${bottom?.name.toLowerCase()} composent ${story}. ` +
     `La silhouette reste ${styleLabel(style).toLowerCase()}, avec ${climate}.`;
+  if (ctx.occasion) {
+    return { title: pick(ctx.occasion.titles), explanation: `Pour « ${ctx.occasion.text} » : ${explanation.charAt(0).toLowerCase()}${explanation.slice(1)}` };
+  }
   const title = pick(TITLES[style]);
   return { title, explanation };
 }

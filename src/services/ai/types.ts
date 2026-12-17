@@ -28,6 +28,8 @@ export interface OutfitRequest {
   count: number;
   /** Optional: slots the user wants to keep. */
   keep?: Partial<OutfitItems>;
+  /** Optional: the event the outfit is for, in the user's words ("restau en amoureux"). */
+  occasion?: string;
 }
 
 export interface OutfitProposal {
