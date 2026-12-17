@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Check, ChevronLeft, ChevronRight, Copy, Lock, QrCode as QrIcon, RotateCcw, ScanLine, Share2, UserMinus, UserPlus, X, Clock, Shirt } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Lock, QrCode as QrIcon, RotateCcw, ScanLine, Share2, UserMinus, UserPlus, X, Clock, Shirt, MessageCircle } from 'lucide-react';
 import { Sheet, Segmented, Switch } from './ui';
 import { QrCode } from './QrCode';
 import { QrScanner } from './QrScanner';
@@ -7,6 +7,7 @@ import { OutfitBoard } from './OutfitBoard';
 import { Patch } from './Patch';
 import { useFriends } from '../store/friends';
 import { useVesti } from '../store/store';
+import { useChat } from '../store/chat';
 import { formatCode, inviteLink, normalizeCode, isValidCode, type Friend } from '../services/friends';
 import { boardOf, isFresh, liveCurrent, sharedStreak } from '../services/friends/share';
 import { addDays, type PatchId } from '../services/streak/streak';
@@ -189,6 +190,7 @@ function FriendRow({ friend, onOpen }: { friend: Friend; onOpen: () => void }) {
 /** One friend: their outfit of the day, our two series side by side, remove. */
 function FriendPage({ friend, onGone }: { friend: Friend; onGone: () => void }) {
   const f = useFriends();
+  const chat = useChat();
   const { state } = useVesti();
   const [confirm, setConfirm] = useState(false);
   useEffect(() => { setConfirm(false); }, [friend.id]);
@@ -204,7 +206,8 @@ function FriendPage({ friend, onGone }: { friend: Friend; onGone: () => void }) 
     <>
       <div className="f-head">
         <FriendAvatar name={friend.name} size={56} />
-        <div><b className="f-name">{friend.name}</b><p className="muted small" style={{ margin: 0 }}>{formatCode(friend.code)} · {since(friend.since)}</p></div>
+        <div className="grow"><b className="f-name">{friend.name}</b><p className="muted small" style={{ margin: 0 }}>{formatCode(friend.code)} · {since(friend.since)}</p></div>
+        <button className="icon-btn f-ok" aria-label={`Écrire à ${friend.name}`} onClick={() => { f.closeSheet(); chat.open(friend.id); }}><MessageCircle size={19} /></button>
       </div>
 
       <section className="section">

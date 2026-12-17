@@ -20,7 +20,7 @@ export async function friendsToken(): Promise<string | null> { return supabaseCo
 
 export class FriendsError extends Error {}
 
-async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+export async function friendsRpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const token = await friendsToken();
   if (!token) throw new FriendsError('Connecte-toi pour retrouver tes amis.');
   let res: Response;
@@ -41,16 +41,16 @@ export class SupabaseFriends implements FriendsBackend {
   kind = 'online' as const;
   private listeners = new Set<() => void>();
   async myCode(displayName: string) {
-    const rows = await rpc<{ code: string }[]>('my_friend_code', { new_name: displayName });
+    const rows = await friendsRpc<{ code: string }[]>('my_friend_code', { new_name: displayName });
     return rows[0]?.code ?? '';
   }
-  list() { return rpc<FriendsData>('list_friends'); }
-  send(code: string) { return rpc<SendResult>('send_friend_request', { friend_code: code }); }
-  async respond(id: string, accept: boolean) { await rpc('respond_friend_request', { request_id: id, accept }); }
-  async cancel(id: string) { await rpc('cancel_friend_request', { request_id: id }); }
-  async remove(friendId: string) { await rpc('remove_friend', { friend_id: friendId }); }
+  list() { return friendsRpc<FriendsData>('list_friends'); }
+  send(code: string) { return friendsRpc<SendResult>('send_friend_request', { friend_code: code }); }
+  async respond(id: string, accept: boolean) { await friendsRpc('respond_friend_request', { request_id: id, accept }); }
+  async cancel(id: string) { await friendsRpc('cancel_friend_request', { request_id: id }); }
+  async remove(friendId: string) { await friendsRpc('remove_friend', { friend_id: friendId }); }
   async publish(share: FriendShare) {
-    await rpc('publish_friend_share', { streak: share.streak, outfit: share.outfit, outfit_private: share.outfitPrivate });
+    await friendsRpc('publish_friend_share', { streak: share.streak, outfit: share.outfit, outfit_private: share.outfitPrivate });
   }
   subscribe(l: () => void) {
     // Friends may accept or post their outfit at any time: refresh when the app comes back to the front.

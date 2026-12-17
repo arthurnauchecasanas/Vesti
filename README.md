@@ -60,7 +60,7 @@ src/
     weather/     Open-Meteo (gratuit, sans clé) + préréglages de démo
     image.ts     compression des photos, estimation de la couleur
   components/    TabBar, OutfitBoard (composition flat-lay), GarmentArt (illustrations SVG), formulaires…
-  screens/       Onboarding, Accueil, Dressing, Scanner, Tenue, Statistiques, Profil
+  screens/       Onboarding, Accueil, Dressing, Scanner, Tenue, Messages, Profil (avec les statistiques), Paramètres
 server/app.ts    API /api/ai/recognize et /api/ai/outfits (Hono)
 server/auth.ts   comptes : /api/auth/* (inscription, connexion) et /api/account/* (dressing sauvegardé)
 server/kv.ts     stockage des comptes : Netlify Blobs, ou fichiers sur le serveur Node

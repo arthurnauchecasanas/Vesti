@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { VestiProvider, useVesti } from './store/store';
 import { AuthProvider, useAuth } from './store/auth';
 import { TabBar, type Tab } from './components/TabBar';
@@ -6,7 +6,8 @@ import { NavContext, OverlayContext } from './lib/nav';
 import { Home } from './screens/Home';
 import { Wardrobe } from './screens/Wardrobe';
 import { Scanner } from './screens/Scanner';
-import { Stats } from './screens/Stats';
+import { Messages, ChatPage } from './screens/Messages';
+import { ChatProvider, useChat } from './store/chat';
 import { Profile } from './screens/Profile';
 import { OutfitDetail } from './screens/OutfitDetail';
 import { GarmentEditor } from './screens/GarmentEditor';
@@ -18,12 +19,14 @@ import { themeChoice } from './services/streak/theme';
 import { FriendsProvider, useFriends } from './store/friends';
 import { FriendsSheet } from './components/FriendsSheet';
 
-const TAB_HASH: Record<Tab, string> = { home: 'accueil', wardrobe: 'dressing', scan: 'scanner', stats: 'statistiques', profile: 'profil' };
-const fromHash = (): Tab => (Object.entries(TAB_HASH).find(([, h]) => `#${h}` === location.hash)?.[0] as Tab) ?? 'home';
+const TAB_HASH: Record<Tab, string> = { home: 'accueil', wardrobe: 'dressing', scan: 'scanner', messages: 'messages', profile: 'profil' };
+// Old links to the statistics tab now land on Profile, where the statistics moved.
+const fromHash = (): Tab => location.hash === '#statistiques' ? 'profile' : (Object.entries(TAB_HASH).find(([, h]) => `#${h}` === location.hash)?.[0] as Tab) ?? 'home';
 
 function Shell() {
   const { state, toasts } = useVesti();
   const friends = useFriends();
+  const chat = useChat();
   const [tab, setTab] = useState<Tab>(fromHash);
   const [outfitId, setOutfitId] = useState<string | null>(null);
   const [garmentId, setGarmentId] = useState<string | null>(null);
@@ -40,9 +43,11 @@ function Shell() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
 
+  const chatClose = useRef(chat.close);
+  chatClose.current = chat.close;
   const nav = useMemo(() => ({
     go: (t: Tab) => {
-      setOutfitId(null); setGarmentId(null); setSettings(false); setTab(t);
+      setOutfitId(null); setGarmentId(null); setSettings(false); chatClose.current(); setTab(t);
       try { history.replaceState(null, '', `#${TAB_HASH[t]}`); } catch { /* sandboxed */ }
       document.querySelector('.screen')?.scrollTo({ top: 0 });
     },
@@ -55,16 +60,17 @@ function Shell() {
     <NavContext.Provider value={nav}>
       <div className="stage">
         <div className="device">
-          <OverlayContext.Provider value={!!outfitId || !!garmentId || settings}>
+          <OverlayContext.Provider value={!!outfitId || !!garmentId || settings || !!chat.openId}>
           <main className="screen" key={tab}>
             {tab === 'home' && <Home />}
             {tab === 'wardrobe' && <Wardrobe />}
             {tab === 'scan' && <Scanner />}
-            {tab === 'stats' && <Stats />}
+            {tab === 'messages' && <Messages />}
             {tab === 'profile' && <Profile />}
           </main>
           </OverlayContext.Provider>
           <TabBar tab={tab} onChange={nav.go} />
+          {chat.openId && state.onboarded && <ChatPage />}
           {settings && <Settings onClose={() => setSettings(false)} />}
           {outfitId && <OutfitDetail id={outfitId} onClose={() => setOutfitId(null)} />}
           {garmentId && <GarmentEditor id={garmentId} onClose={() => setGarmentId(null)} />}
@@ -82,7 +88,7 @@ function Shell() {
 /** Each account (or the guest) gets its own store, rebuilt when the user logs in or out. */
 function Accounted() {
   const { session, expire } = useAuth();
-  return <VestiProvider key={session?.user.id ?? 'guest'} account={session} onExpired={expire}><FriendsProvider><Shell /></FriendsProvider></VestiProvider>;
+  return <VestiProvider key={session?.user.id ?? 'guest'} account={session} onExpired={expire}><FriendsProvider><ChatProvider><Shell /></ChatProvider></FriendsProvider></VestiProvider>;
 }
 
 export default function App() {

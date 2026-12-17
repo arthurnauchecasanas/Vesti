@@ -1,5 +1,5 @@
 /** Builds what I show my friends (series + today's outfit) and reads what they show me. */
-import type { AppState, Garment, OutfitItems, Slot } from '../../domain/types';
+import type { AppState, Garment, Outfit, OutfitItems, Slot } from '../../domain/types';
 import { addDays, reconcile } from '../streak/streak';
 import { streakOf } from '../../store/store';
 import { todayKey } from '../../lib/util';
@@ -48,25 +48,27 @@ export function liveCurrent(s: SharedStreak): number {
   return s.lastDay && s.lastDay >= addDays(todayKey(), -1) ? s.current : 0;
 }
 
+/** An outfit in the light format sent to friends (names, colours, small thumbnails). */
+export async function sharedOutfitOf(state: AppState, o: Outfit): Promise<SharedOutfit | null> {
+  const get = (id?: string) => (id ? state.wardrobe.find((g) => g.id === id) : undefined);
+  const slots: [Slot, Garment | undefined][] = [
+    ['outerwear', get(o.items.outerwear)], ['top', get(o.items.top)], ['bottom', get(o.items.bottom)], ['shoes', get(o.items.shoes)],
+    ...o.items.accessories.slice(0, 3).map((id) => ['accessory', get(id)] as [Slot, Garment | undefined]),
+  ];
+  const pieces: SharedPiece[] = [];
+  for (const [slot, g] of slots) {
+    if (!g) continue;
+    pieces.push({ slot, name: g.name, subtype: g.subtype, color: g.color, colorHex: g.colorHex, ...(g.photo ? { photo: await thumbnail(g.photo) } : {}) });
+  }
+  return pieces.length ? { date: todayKey(), title: o.title, pieces } : null;
+}
+
 export async function buildShare(state: AppState): Promise<FriendShare> {
   const p = state.profile;
   const streak = p.shareStreak === false ? null : sharedStreak(state);
   const outfitPrivate = (p.outfitVisibility ?? 'private') === 'private';
   const o = outfitPrivate ? undefined : todaysOutfit(state);
-  let outfit: SharedOutfit | null = null;
-  if (o) {
-    const get = (id?: string) => (id ? state.wardrobe.find((g) => g.id === id) : undefined);
-    const slots: [Slot, Garment | undefined][] = [
-      ['outerwear', get(o.items.outerwear)], ['top', get(o.items.top)], ['bottom', get(o.items.bottom)], ['shoes', get(o.items.shoes)],
-      ...o.items.accessories.slice(0, 3).map((id) => ['accessory', get(id)] as [Slot, Garment | undefined]),
-    ];
-    const pieces: SharedPiece[] = [];
-    for (const [slot, g] of slots) {
-      if (!g) continue;
-      pieces.push({ slot, name: g.name, subtype: g.subtype, color: g.color, colorHex: g.colorHex, ...(g.photo ? { photo: await thumbnail(g.photo) } : {}) });
-    }
-    if (pieces.length) outfit = { date: todayKey(), title: o.title, pieces };
-  }
+  const outfit = o ? await sharedOutfitOf(state, o) : null;
   return { streak, outfit, outfitPrivate };
 }
 

@@ -12,7 +12,8 @@ import { StreakSheet } from '../components/StreakSheet';
 import { patchState } from '../services/streak/streak';
 import { todayKey } from '../lib/util';
 
-export function Stats() {
+/** Wardrobe statistics. Shown inside Profile (embedded: no page title, no series card, which Profile already has). */
+export function Stats({ embedded = false }: { embedded?: boolean }) {
   const { state, generate } = useVesti();
   const nav = useNav();
   const [busy, setBusy] = useState<string | null>(null);
@@ -39,11 +40,12 @@ export function Stats() {
 
   return (
     <>
-      <header className="topbar"><h1 className="h1" style={{ fontSize: 34 }}>Statistiques</h1></header>
-      <button className="card streak-stat" onClick={() => setStreakOpen(true)}>
+      {embedded ? <div className="section-head" style={{ marginTop: 28 }}><h2 className="h2">Mes statistiques</h2></div>
+        : <header className="topbar"><h1 className="h1" style={{ fontSize: 34 }}>Statistiques</h1></header>}
+      {!embedded && <button className="card streak-stat" onClick={() => setStreakOpen(true)}>
         <Patch size={30} state={patchState(streak, todayKey())} id={streak.patch} />
         <span className="grow"><b>Série : {streak.current} jour{streak.current > 1 ? 's' : ''}</b><br /><span className="muted small">Record {streak.best} · {streak.reached.length} badge{streak.reached.length > 1 ? 's' : ''} sur 8 · voir mes récompenses</span></span>
-      </button>
+      </button>}
       {streakOpen && <StreakSheet onClose={() => setStreakOpen(false)} />}
       {w.length === 0 ? <div className="empty"><h2 className="h2">Pas encore de données</h2><p>Ajoute des vêtements pour voir tes statistiques.</p></div> : <>
         <div className="kpis">

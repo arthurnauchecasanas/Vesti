@@ -13,6 +13,7 @@ import { Patch } from '../components/Patch';
 import { StreakSheet } from '../components/StreakSheet';
 import { patchState } from '../services/streak/streak';
 import { todayKey } from '../lib/util';
+import { Stats } from './Stats';
 
 export function Profile() {
   const { state, dispatch, storageWarning } = useVesti();
@@ -60,6 +61,8 @@ export function Profile() {
         </div>
         {streakOpen && <StreakSheet onClose={() => setStreakOpen(false)} />}
       </section>
+
+      <Stats embedded />
 
       <section className="section">
         <div className="section-head"><h2 className="h2">Mon style</h2></div>
