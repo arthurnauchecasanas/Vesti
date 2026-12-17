@@ -711,51 +711,27 @@ html[data-theme="dark"] .art:not(.photo) > svg { filter: drop-shadow(0 0 .6px rg
 .type-tile.on .lbl { font-weight: 700; }
 
 /* =====================================================================
-   SÉRIE — flamme quotidienne, toujours à la couleur du thème (couleur préférée)
+   SÉRIE — patchs brodés (écussons). Certaines parties prennent la couleur du thème.
    ===================================================================== */
-.flame { display: block; overflow: visible; flex: none; }
-.flame .fl-edge { stop-color: color-mix(in srgb, var(--accent) 78%, #000); }
-.flame .fl-body { stop-color: var(--accent); }
-.flame .fl-tip { stop-color: color-mix(in srgb, var(--accent-soft) 70%, var(--accent)); }
-.flame .fl-core { stop-color: color-mix(in srgb, var(--accent-soft) 75%, #fff); }
-.flame .fl-core-hi { stop-color: #fff; }
-.flame .fl-halo { stroke: var(--accent); opacity: .45; }
-.flame .fl-embers circle, .flame .fl-sparks path { fill: var(--accent); }
-.flame.lit { filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--accent) 45%, transparent)); }
-.flame.waiting { filter: saturate(.35); opacity: .7; }
-/* Out: neutral grey, whatever the theme. */
-.flame.out .fl-edge, .flame.out .fl-body { stop-color: #a4a7b0; }
-.flame.out .fl-tip { stop-color: #c3c5cc; }
-.flame.out .fl-core, .flame.out .fl-core-hi { stop-color: #dcdee3; }
-.flame.out .fl-halo { stroke: #a4a7b0; animation: none; }
-.flame.out .fl-embers circle, .flame.out .fl-sparks path { fill: #a4a7b0; animation: none; }
-.flame.out { opacity: .75; }
-html[data-theme="dark"] .flame.out .fl-edge, html[data-theme="dark"] .flame.out .fl-body { stop-color: #5d606b; }
-html[data-theme="dark"] .flame.out .fl-tip { stop-color: #6e717c; }
-html[data-theme="dark"] .flame.out .fl-core, html[data-theme="dark"] .flame.out .fl-core-hi { stop-color: #858893; }
-
-.flame .fl-shape { transform-box: view-box; transform-origin: 16px 37px; }
-.flame.lit .fl-shape { animation: fl-flicker 2.8s ease-in-out infinite; }
-.flame.pop { animation: fl-pop .75s var(--ease) both; transform-origin: 50% 85%; }
-.flame .fl-embers circle { animation: fl-ember 2.4s ease-out infinite; }
-.flame .fl-embers circle:nth-child(2) { animation-delay: .8s; }
-.flame .fl-embers circle:nth-child(3) { animation-delay: 1.6s; }
-.flame .fl-sparks path { transform-box: fill-box; transform-origin: center; animation: fl-twinkle 2.2s ease-in-out infinite; }
-.flame .fl-sparks path:nth-child(2) { animation-delay: .7s; }
-.flame .fl-sparks path:nth-child(3) { animation-delay: 1.4s; }
-.flame .fl-halo { animation: fl-halo 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes fl-flicker { 0%, 100% { transform: scale(1, 1) skewX(0); } 30% { transform: scale(.98, 1.04) skewX(-1.5deg); } 60% { transform: scale(1.01, .98) skewX(1deg); } }
-@keyframes fl-pop { 0% { transform: scale(.55); } 45% { transform: scale(1.32); } 70% { transform: scale(.94); } 100% { transform: scale(1); } }
-@keyframes fl-ember { 0% { transform: translateY(6px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-8px); opacity: 0; } }
-@keyframes fl-twinkle { 0%, 100% { transform: scale(.4); opacity: .3; } 50% { transform: scale(1); opacity: 1; } }
-@keyframes fl-halo { 0%, 100% { transform: scale(.96); opacity: .3; } 50% { transform: scale(1.04); opacity: .6; } }
+.patch { display: block; overflow: visible; flex: none; }
+.patch .patch-body { transform-box: view-box; transform-origin: 50px 50px; }
+.patch.lit .patch-body { animation: patch-sway 5s ease-in-out infinite; }
+.patch.waiting { filter: saturate(.3); opacity: .72; }
+/* No series: grey, like a patch not sewn yet, whatever the theme. */
+.patch.out { filter: grayscale(1) contrast(.85); opacity: .5; }
+html[data-theme="dark"] .patch.out { opacity: .4; }
+.patch.pop { animation: patch-press .8s var(--ease) both; transform-origin: 50% 50%; }
+@keyframes patch-sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg) translateY(-1px); } }
+/* Pressed on like an iron-on patch: comes down big and tilted, squashes, settles. */
+@keyframes patch-press { 0% { transform: scale(1.6) rotate(-18deg); opacity: 0; } 45% { transform: scale(.9) rotate(4deg); opacity: 1; } 70% { transform: scale(1.06) rotate(-2deg); } 100% { transform: scale(1) rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .patch.lit .patch-body, .patch.pop { animation: none; } }
 
 /* Home card */
 .streak-card { position: relative; margin: 0 0 18px; border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--raise); }
 .streak-main { display: flex; align-items: center; gap: 12px; padding: 12px 14px; width: 100%; text-align: left; border-radius: inherit; }
 .streak-main:active { box-shadow: var(--inset-sm); }
 .streak-card:has(.streak-x) .streak-main { padding-right: 44px; }
-.streak-flame { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; box-shadow: var(--inset-sm); flex: none; }
+.streak-patch { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; box-shadow: var(--inset-sm); flex: none; }
 .streak-txt { flex: 1; display: grid; line-height: 1.3; gap: 2px; }
 .streak-txt b { font-size: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .streak-ok { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; box-shadow: var(--inset-sm); color: var(--accent); font-weight: 700; font-size: 12px; white-space: nowrap; }
@@ -787,11 +763,11 @@ html[data-theme="dark"] .flame.out .fl-core, html[data-theme="dark"] .flame.out 
 .badges .badge.got { box-shadow: var(--raise-sm); }
 .badges .badge b { font-size: 14px; }
 .badges .badge:not(.got) b { color: var(--muted); }
-.badges .medal { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; box-shadow: var(--raise-xs); color: var(--taupe); margin-bottom: 4px; }
-.badges .badge.got .medal { box-shadow: var(--inset-sm); }
-.flame-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.fstyle { padding: 12px 6px 10px; border-radius: 18px; box-shadow: var(--raise-xs); display: grid; justify-items: center; gap: 5px; font-size: 13px; font-weight: 600; }
-.fstyle.on { box-shadow: var(--inset-sm); color: var(--accent); }
-.fstyle:disabled { box-shadow: var(--inset-sm); opacity: .6; cursor: default; }
-.fstyle .lock { font-size: 11px; color: var(--muted); display: inline-flex; gap: 3px; align-items: center; }
+.badges .medal { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; box-shadow: var(--raise-xs); color: var(--taupe); margin-bottom: 4px; }
+.badges .badge.got .medal { box-shadow: none; width: auto; justify-content: start; }
+.patch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pstyle { padding: 12px 6px 10px; border-radius: 18px; box-shadow: var(--raise-xs); display: grid; justify-items: center; gap: 5px; font-size: 13px; font-weight: 600; }
+.pstyle.on { box-shadow: var(--inset-sm); color: var(--accent); }
+.pstyle:disabled { box-shadow: var(--inset-sm); opacity: .6; cursor: default; }
+.pstyle .lock { font-size: 11px; color: var(--muted); display: inline-flex; gap: 3px; align-items: center; }
 .chip:disabled { opacity: .55; cursor: default; }

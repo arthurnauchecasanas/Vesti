@@ -1,52 +1,59 @@
 /**
- * Daily streak ("série") with a flame, in the spirit of Duolingo. Pure functions only: no clock,
+ * Daily streak ("série") shown as an embroidered patch, in the spirit of Duolingo. Pure functions only: no clock,
  * no storage. The caller passes the local calendar day (todayKey()) and the current time.
  *
  * - A day counts once the user did one light action in the app (see the store).
  * - Missing a day breaks the series, unless a freeze ("gel") covers it: freezes are consumed
  *   automatically, one per missed day, only when there are enough to cover every missed day.
  * - One freeze is earned for every 7 days of series, up to MAX_FREEZES in stock.
- * - Milestones (MILESTONES) unlock rewards once and for all, even if the series is lost later.
+ * - Milestones (MILESTONES) unlock rewards once and for all, even if the series is lost later:
+ *   each one sews a new patch into the collection.
  */
 
 export const MAX_FREEZES = 2;
 export const FREEZE_EVERY = 7;
 
-/** Flame looks: they change the shape and the effects, never the colour (always the user's theme colour). */
-export type FlameStyle = 'classique' | 'braise' | 'double' | 'couronne' | 'halo' | 'eclat';
+/** Embroidered patches (drawn in components/Patch.tsx). Parts of them take the user's theme colour. */
+export type PatchId = 'chaussette' | 'bouton' | 'cactus' | 'carte' | 'fantome' | 'pirate' | 'etoile' | 'eclair' | 'diamant';
 
 export interface Milestone {
   days: number;
-  /** Badge (medal) name. */
+  /** Badge name. */
   badge: string;
   /** What the badge says about the user. */
   blurb: string;
-  /** Flame look unlocked by this milestone, if any. */
-  flame?: FlameStyle;
+  /** Patch sewn into the collection by this milestone. */
+  patch: PatchId;
   /** Special app theme unlocked by this milestone, if any (see STREAK_THEMES). */
   theme?: string;
 }
 
 export const MILESTONES: Milestone[] = [
-  { days: 3, badge: 'Étincelle', blurb: '3 jours d’affilée : la flamme est allumée.' },
-  { days: 7, badge: 'Braise', blurb: 'Une semaine complète.', flame: 'braise' },
-  { days: 14, badge: 'Flamme double', blurb: 'Deux semaines sans lâcher.', flame: 'double' },
-  { days: 30, badge: 'Un mois en feu', blurb: 'Un mois entier de looks.', theme: 'Flamme' },
-  { days: 60, badge: 'Feu sacré', blurb: 'Deux mois : c’est devenu un rituel.', flame: 'couronne' },
-  { days: 100, badge: 'Centenaire', blurb: '100 jours. Respect.', flame: 'halo', theme: 'Or' },
-  { days: 200, badge: 'Légende', blurb: '200 jours de style.', flame: 'eclat' },
-  { days: 365, badge: 'Une année de style', blurb: '365 jours, une année complète.' },
+  { days: 3, badge: 'Premier point', blurb: '3 jours d’affilée : ton premier patch est cousu.', patch: 'bouton' },
+  { days: 7, badge: 'Une semaine cousue', blurb: 'Une semaine complète.', patch: 'cactus' },
+  { days: 14, badge: 'Double piqûre', blurb: 'Deux semaines sans lâcher.', patch: 'carte' },
+  { days: 30, badge: 'Un mois brodé', blurb: 'Un mois entier de looks.', patch: 'fantome', theme: 'Mandarine' },
+  { days: 60, badge: 'Pirate du style', blurb: 'Deux mois : c’est devenu un rituel.', patch: 'pirate' },
+  { days: 100, badge: 'Centenaire', blurb: '100 jours. Respect.', patch: 'etoile', theme: 'Or' },
+  { days: 200, badge: 'Légende', blurb: '200 jours de style.', patch: 'eclair' },
+  { days: 365, badge: 'Une année de style', blurb: '365 jours, une année complète.', patch: 'diamant' },
 ];
 
 /** Special accent themes unlocked by the series (name → colour), offered next to the favourite colours. */
-export const STREAK_THEMES: Record<string, string> = { Flamme: '#ff6a1a', Or: '#d9a21b' };
+export const STREAK_THEMES: Record<string, string> = { Mandarine: '#ff6a1a', Or: '#d9a21b' };
+/** Theme names saved by older versions. */
+export const LEGACY_THEMES: Record<string, string> = { Flamme: 'Mandarine' };
 
-const FLAME_LABEL: Record<FlameStyle, string> = { classique: 'Classique', braise: 'Braises', double: 'Double', couronne: 'Couronne', halo: 'Halo', eclat: 'Éclat' };
-export const FLAME_STYLES: { id: FlameStyle; label: string; unlockAt: number }[] = [
-  { id: 'classique', label: FLAME_LABEL.classique, unlockAt: 0 },
-  ...MILESTONES.filter((m) => m.flame).map((m) => ({ id: m.flame!, label: FLAME_LABEL[m.flame!], unlockAt: m.days })),
+const PATCH_LABEL: Record<PatchId, string> = {
+  chaussette: 'Chaussette', bouton: 'Bouton', cactus: 'Cactus', carte: 'Carte double', fantome: 'Fantôme',
+  pirate: 'Pirate', etoile: 'Étoile', eclair: 'Éclair', diamant: 'Diamant',
+};
+export const patchLabel = (id: PatchId) => PATCH_LABEL[id];
+
+export const PATCHES: { id: PatchId; label: string; unlockAt: number }[] = [
+  { id: 'chaussette', label: 'Chaussette', unlockAt: 0 },
+  ...MILESTONES.map((m) => ({ id: m.patch, label: PATCH_LABEL[m.patch], unlockAt: m.days })),
 ];
-
 export type StreakEvent =
   | { kind: 'up'; count: number }
   | { kind: 'freeze-earned'; count: number }
@@ -55,7 +62,7 @@ export type StreakEvent =
   | { kind: 'lost'; was: number };
 
 export interface Streak {
-  /** Days in the current series (0 = flame out). */
+  /** Days in the current series (0 = no series). */
   current: number;
   best: number;
   /** Last local day (YYYY-MM-DD) that counted, or covered by a freeze. */
@@ -69,15 +76,19 @@ export interface Streak {
   days: string[];
   /** Milestones reached at least once (in days). */
   reached: number[];
-  flame: FlameStyle;
+  /** Patch shown on the home screen (chosen among the unlocked ones). */
+  patch: PatchId;
   /** Last thing worth telling the user; cleared once seen. */
   notice?: { id: string; day: string; event: StreakEvent };
 }
 
-export const emptyStreak = (): Streak => ({ current: 0, best: 0, freezes: 0, frozenDays: [], days: [], reached: [], flame: 'classique' });
+export const emptyStreak = (): Streak => ({ current: 0, best: 0, freezes: 0, frozenDays: [], days: [], reached: [], patch: 'chaussette' });
 
 /** Accepts anything saved by an older version (or nothing) and returns a valid streak. */
-export function normalizeStreak(s: Partial<Streak> | undefined | null): Streak {
+/** Flame looks saved before the patches existed, and the patch that replaces each one. */
+const LEGACY_FLAMES: Record<string, PatchId> = { classique: 'chaussette', braise: 'cactus', double: 'carte', couronne: 'pirate', halo: 'etoile', eclat: 'eclair' };
+
+export function normalizeStreak(s: (Partial<Streak> & { flame?: string }) | undefined | null): Streak {
   const e = emptyStreak();
   if (!s || typeof s !== 'object') return e;
   const n = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : d);
@@ -92,7 +103,7 @@ export function normalizeStreak(s: Partial<Streak> | undefined | null): Streak {
     frozenDays: arr(s.frozenDays),
     days: arr(s.days),
     reached: Array.isArray(s.reached) ? s.reached.filter((x) => typeof x === 'number') : [],
-    flame: FLAME_STYLES.some((f) => f.id === s.flame) ? s.flame! : 'classique',
+    patch: PATCHES.some((p) => p.id === s.patch) ? s.patch! : (s.flame && LEGACY_FLAMES[s.flame]) || 'chaussette',
     notice: s.notice && typeof s.notice.id === 'string' && typeof s.notice.day === 'string' ? s.notice : undefined,
   };
 }
@@ -160,8 +171,8 @@ export function checkIn(prev: Streak, today: string, now: Date = new Date()): St
   };
 }
 
-/** Flame state shown on the home screen. */
-export function flameState(s: Streak, today: string): 'lit' | 'waiting' | 'out' {
+/** Patch state on the home screen: sewn today, waiting for today, or no series. */
+export function patchState(s: Streak, today: string): 'lit' | 'waiting' | 'out' {
   if (s.current === 0) return 'out';
   if (s.lastDay === today) return 'lit';
   return 'waiting';
@@ -175,9 +186,9 @@ export function nextMilestone(s: Streak): { m: Milestone; progress: number } | n
   return { m, progress: (s.current - prev) / (m.days - prev) };
 }
 
-/** Flame styles unlocked so far (milestones are never taken back). */
-export function unlockedFlames(s: Streak): FlameStyle[] {
-  return FLAME_STYLES.filter((f) => f.unlockAt === 0 || s.reached.includes(f.unlockAt)).map((f) => f.id);
+/** Patches unlocked so far (milestones are never taken back). */
+export function unlockedPatches(s: Streak): PatchId[] {
+  return PATCHES.filter((p) => p.unlockAt === 0 || s.reached.includes(p.unlockAt)).map((p) => p.id);
 }
 export function unlockedThemes(s: Streak): string[] {
   return MILESTONES.filter((m) => m.theme && s.reached.includes(m.days)).map((m) => m.theme!);
@@ -185,11 +196,11 @@ export function unlockedThemes(s: Streak): string[] {
 
 /** Kind words, never guilt. */
 export function encouragement(s: Streak, today: string): string {
-  const st = flameState(s, today);
+  const st = patchState(s, today);
   if (st === 'lit') {
     const n = nextMilestone(s);
     return n ? `Plus que ${n.m.days - s.current} jour${n.m.days - s.current > 1 ? 's' : ''} avant « ${n.m.badge} ».` : 'Tu as tout débloqué. Légendaire.';
   }
-  if (st === 'waiting') return s.current === 1 ? 'Reviens aujourd’hui pour faire grandir ta flamme.' : `Ouvre ton look du jour pour garder tes ${s.current} jours.`;
-  return s.best > 0 ? `Ton record : ${s.best} jour${s.best > 1 ? 's' : ''}. Une nouvelle série commence aujourd’hui.` : 'Ouvre ton look du jour pour allumer ta première flamme.';
+  if (st === 'waiting') return s.current === 1 ? 'Reviens aujourd’hui pour continuer ta série.' : `Ouvre ton look du jour pour garder tes ${s.current} jours.`;
+  return s.best > 0 ? `Ton record : ${s.best} jour${s.best > 1 ? 's' : ''}. Une nouvelle série commence aujourd’hui.` : 'Ouvre ton look du jour pour coudre ton premier patch.';
 }

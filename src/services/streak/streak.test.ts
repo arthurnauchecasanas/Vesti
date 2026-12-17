@@ -1,7 +1,7 @@
 /** Run with `npm test` (node:test through tsx). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, checkIn, dayDiff, emptyStreak, encouragement, flameState, MAX_FREEZES, nextMilestone, normalizeStreak, reconcile, unlockedFlames, unlockedThemes, type Streak } from './streak';
+import { addDays, checkIn, dayDiff, emptyStreak, encouragement, patchState, MAX_FREEZES, nextMilestone, normalizeStreak, reconcile, unlockedPatches, unlockedThemes, type Streak } from './streak';
 
 const at = (day: string, hour = 12) => new Date(`${day}T${String(hour).padStart(2, '0')}:00:00`);
 /** Checks in on each given day at noon local time. */
@@ -35,7 +35,7 @@ test('a missed day without freeze resets to zero, the record stays', () => {
   assert.equal(s.current, 0);
   assert.equal(s.best, 3);
   assert.deepEqual(s.notice?.event, { kind: 'lost', was: 3 });
-  assert.equal(flameState(s, '2026-12-05'), 'out');
+  assert.equal(patchState(s, '2026-12-05'), 'out');
   s = checkIn(s, '2026-12-05', at('2026-12-05'));
   assert.equal(s.current, 1);
   assert.equal(s.best, 3);
@@ -73,7 +73,7 @@ test('two missed days with two freezes: both are used', () => {
   s = reconcile(s, '2026-01-17', at('2026-01-17'));
   assert.equal(s.current, 14);
   assert.equal(s.freezes, 0);
-  assert.equal(flameState(s, '2026-01-17'), 'waiting');
+  assert.equal(patchState(s, '2026-01-17'), 'waiting');
   s = checkIn(s, '2026-01-17', at('2026-01-17'));
   assert.equal(s.current, 15);
 });
@@ -105,14 +105,14 @@ test('time-zone jump that skips a date is not a missed day', () => {
   assert.equal(reconcile(s, '2026-12-12', new Date('2026-12-12T09:00:00Z')).current, 0);
 });
 
-test('milestones unlock flames and themes for good', () => {
+test('milestones unlock patches and themes for good', () => {
   let s = run(range('2026-01-01', 30));
   assert.deepEqual(s.reached, [3, 7, 14, 30]);
-  assert.deepEqual(unlockedFlames(s), ['classique', 'braise', 'double']);
-  assert.deepEqual(unlockedThemes(s), ['Flamme']);
+  assert.deepEqual(unlockedPatches(s), ['chaussette', 'bouton', 'cactus', 'carte', 'fantome']);
+  assert.deepEqual(unlockedThemes(s), ['Mandarine']);
   s = reconcile(s, '2026-02-05', at('2026-02-05'));
   assert.equal(s.current, 0);
-  assert.deepEqual(unlockedFlames(s), ['classique', 'braise', 'double']);
+  assert.deepEqual(unlockedPatches(s), ['chaussette', 'bouton', 'cactus', 'carte', 'fantome']);
   // Reaching 3 again does not repeat the milestone.
   s = run(range('2026-02-05', 3), s);
   assert.equal(s.notice?.event.kind, 'up');
@@ -129,10 +129,12 @@ test('next milestone and progress', () => {
 
 test('old saved data (no streak, or broken values) migrates safely', () => {
   assert.deepEqual(normalizeStreak(undefined), emptyStreak());
-  const s = normalizeStreak({ current: 4, best: 2, freezes: 9, lastDay: 'hier', days: ['2026-01-01', 3 as unknown as string], flame: 'licorne' as never });
+  const s = normalizeStreak({ current: 4, best: 2, freezes: 9, lastDay: 'hier', days: ['2026-01-01', 3 as unknown as string], flame: 'licorne' } as never);
   assert.equal(s.best, 4);
   assert.equal(s.freezes, MAX_FREEZES);
   assert.equal(s.lastDay, undefined);
   assert.deepEqual(s.days, ['2026-01-01']);
-  assert.equal(s.flame, 'classique');
+  assert.equal(s.patch, 'chaussette');
+  // A flame look saved before the patches becomes the matching patch.
+  assert.equal(normalizeStreak({ flame: 'couronne' } as never).patch, 'pirate');
 });

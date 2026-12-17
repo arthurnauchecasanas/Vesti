@@ -8,7 +8,7 @@ import { emptyTaste, learn, outfitIds, describeTaste } from '../services/stylist
 import { generateLocal, canGenerate, type StyleContext } from '../services/stylist/engine';
 import { resolveAI, AIError, type StylistAI } from '../services/ai';
 import { uid, todayKey, isToday } from '../lib/util';
-import { checkIn, emptyStreak, normalizeStreak, reconcile, MILESTONES, type FlameStyle, type Streak } from '../services/streak/streak';
+import { patchLabel, checkIn, emptyStreak, normalizeStreak, reconcile, MILESTONES, type PatchId, type Streak } from '../services/streak/streak';
 
 const initial = (): AppState => ({
   version: 1,
@@ -44,7 +44,7 @@ type Action =
   | { type: 'streakSync' }
   | { type: 'checkIn' }
   | { type: 'streakSeen' }
-  | { type: 'flame'; flame: FlameStyle }
+  | { type: 'patch'; patch: PatchId }
   | { type: 'reset' }
   | { type: 'replace'; state: AppState };
 
@@ -112,8 +112,8 @@ function reducer(s: AppState, a: Action): AppState {
       return withStreak(s, checkIn(streakOf(s), todayKey()));
     case 'streakSeen':
       return streakOf(s).notice ? { ...s, streak: { ...streakOf(s), notice: undefined } } : s;
-    case 'flame':
-      return { ...s, streak: { ...streakOf(s), flame: a.flame } };
+    case 'patch':
+      return { ...s, streak: { ...streakOf(s), patch: a.patch } };
     case 'reset':
       return initial();
     case 'replace':
@@ -264,16 +264,16 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3600);
   }, []);
 
-  // A day that just counted gets a short toast, wherever the user is (the home flame animates on its own).
+  // A day that just counted gets a short toast, wherever the user is (the home patch animates on its own).
   const lastNotice = useRef(streakOf(state).notice?.id);
   useEffect(() => {
     const n = streakOf(state).notice;
     if (!n || n.id === lastNotice.current || n.day !== todayKey()) return;
     lastNotice.current = n.id;
     const e = n.event;
-    if (e.kind === 'up') toast(e.count === 1 ? '🔥 Flamme allumée ! Reviens demain pour la faire grandir.' : `🔥 ${e.count} jours d’affilée !`);
-    else if (e.kind === 'freeze-earned') toast(`🔥 ${e.count} jours ! Tu gagnes un gel de série ❄️`);
-    else if (e.kind === 'milestone') toast(`🏅 ${e.days} jours : badge « ${MILESTONES.find((m) => m.days === e.days)?.badge} » débloqué !`);
+    if (e.kind === 'up') toast(e.count === 1 ? '🧵 Série lancée ! Reviens demain pour la continuer.' : `🧵 ${e.count} jours d’affilée !`);
+    else if (e.kind === 'freeze-earned') toast(`🧵 ${e.count} jours ! Tu gagnes un gel de série ❄️`);
+    else if (e.kind === 'milestone') toast(`🏅 ${e.days} jours : nouveau patch « ${patchLabel(MILESTONES.find((m) => m.days === e.days)!.patch)} » !`);
   }, [state, toast]);
 
   const styleContext = useCallback((): StyleContext => {

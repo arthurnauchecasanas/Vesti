@@ -7,9 +7,9 @@ import { outfitIds } from '../services/stylist/taste';
 import { CATEGORIES, COLORS } from '../domain/catalog';
 import type { Garment, OutfitItems } from '../domain/types';
 import { streakOf } from '../store/store';
-import { Flame } from '../components/Flame';
+import { Patch } from '../components/Patch';
 import { StreakSheet } from '../components/StreakSheet';
-import { flameState } from '../services/streak/streak';
+import { patchState } from '../services/streak/streak';
 import { todayKey } from '../lib/util';
 
 export function Stats() {
@@ -41,7 +41,7 @@ export function Stats() {
     <>
       <header className="topbar"><h1 className="h1" style={{ fontSize: 34 }}>Statistiques</h1></header>
       <button className="card streak-stat" onClick={() => setStreakOpen(true)}>
-        <Flame size={30} state={flameState(streak, todayKey())} style={streak.flame} />
+        <Patch size={30} state={patchState(streak, todayKey())} id={streak.patch} />
         <span className="grow"><b>Série : {streak.current} jour{streak.current > 1 ? 's' : ''}</b><br /><span className="muted small">Record {streak.best} · {streak.reached.length} badge{streak.reached.length > 1 ? 's' : ''} sur 8 · voir mes récompenses</span></span>
       </button>
       {streakOpen && <StreakSheet onClose={() => setStreakOpen(false)} />}

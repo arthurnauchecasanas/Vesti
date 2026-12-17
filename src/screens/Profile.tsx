@@ -13,9 +13,9 @@ import { setAppearance, useAppearance } from '../lib/theme';
 import { themeChoice } from '../services/streak/theme';
 import { STREAK_THEMES, unlockedThemes } from '../services/streak/streak';
 import { streakOf } from '../store/store';
-import { Flame } from '../components/Flame';
+import { Patch } from '../components/Patch';
 import { StreakSheet } from '../components/StreakSheet';
-import { flameState } from '../services/streak/streak';
+import { patchState } from '../services/streak/streak';
 import { todayKey } from '../lib/util';
 
 export function Profile() {
@@ -62,7 +62,7 @@ export function Profile() {
       <section className="section">
         <div className="list">
           <button className="list-row" onClick={() => setStreakOpen(true)}>
-            <Flame size={22} state={flameState(streak, todayKey())} style={streak.flame} />
+            <Patch size={22} state={patchState(streak, todayKey())} id={streak.patch} />
             <span className="grow"><b>Ma série et mes récompenses</b><br /><span className="muted small">{streak.current} jour{streak.current > 1 ? 's' : ''} · record {streak.best} · {streak.reached.length} badge{streak.reached.length > 1 ? 's' : ''}</span></span>
           </button>
         </div>
@@ -94,7 +94,7 @@ export function Profile() {
           {p.favoriteColors.map((name) => { const c = COLORS.find((x) => x.name === name); return c && (
             <Chip key={name} on={themeName === name} onClick={() => set({ themeColor: name })}><span className="swatch" style={{ background: c.hex }} />{name}</Chip>); })}
           {unlockedThemes(streak).map((name) => (
-            <Chip key={name} on={themeName === name} onClick={() => set({ themeColor: name })}><span className="swatch" style={{ background: STREAK_THEMES[name] }} />{name} 🔥</Chip>))}
+            <Chip key={name} on={themeName === name} onClick={() => set({ themeColor: name })}><span className="swatch" style={{ background: STREAK_THEMES[name] }} />{name} 🧵</Chip>))}
         </div>
         {!p.favoriteColors.length && <p className="muted small" style={{ margin: '10px 0 0' }}>Choisis une couleur préférée ci-dessus pour teinter l’app.</p>}
         <div className="field" style={{ marginTop: 18 }}><span>Apparence</span>

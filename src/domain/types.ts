@@ -116,6 +116,6 @@ export interface AppState {
   taste: Taste;
   weather: Weather;
   engine: 'auto' | 'local';
-  /** Daily series with its flame. Missing in data saved before it existed: read it through normalizeStreak(). */
+  /** Daily series with its patches. Missing in data saved before it existed: read it through normalizeStreak(). */
   streak?: Streak;
 }
