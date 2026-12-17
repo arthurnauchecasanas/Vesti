@@ -945,3 +945,9 @@ html.on-netlify { --badge-b: 46px; }
 .send-piece { text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 .send-piece:active .ph { box-shadow: var(--inset-sm); }
 .send-note { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+
+/* Looks have no name until I give them one */
+.name-btn { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.name-btn svg { flex: none; color: var(--muted); }
+.name-add { margin: 2px 0 4px; }
+.name-form .input { font-size: 20px; font-weight: 700; height: 52px; }

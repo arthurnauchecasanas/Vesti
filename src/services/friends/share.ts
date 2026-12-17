@@ -74,7 +74,7 @@ export async function sharedOutfitOf(state: AppState, o: Outfit): Promise<Shared
     if (!g) continue;
     pieces.push({ slot, name: clean(g.name, subtypeLabel(g.subtype)), subtype: g.subtype, color: g.color, colorHex: g.colorHex, ...(g.photo ? { photo: await thumbnail(g.photo) } : {}) });
   }
-  return pieces.length ? { date: todayKey(), title: clean(o.title, 'Look du jour'), pieces } : null;
+  return pieces.length ? { date: todayKey(), title: o.name ? clean(o.name, '') : '', pieces } : null;
 }
 
 export async function buildShare(state: AppState): Promise<FriendShare> {

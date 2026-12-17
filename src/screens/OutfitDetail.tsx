@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, Heart, ThumbsUp, ThumbsDown, Repeat, Check, Shirt, WashingMachine, CalendarHeart } from 'lucide-react';
-import { useVesti } from '../store/store';
+import { ChevronLeft, Heart, ThumbsUp, ThumbsDown, Repeat, Check, Shirt, WashingMachine, CalendarHeart, Pencil } from 'lucide-react';
+import type { FormEvent } from 'react';
+import { useVesti, MAX_OUTFIT_NAME } from '../store/store';
+import { hasProfanity, PROFANITY_MESSAGE } from '../lib/profanity';
 import { OutfitBoard } from '../components/OutfitBoard';
 import { GarmentVisual } from '../components/GarmentVisual';
 import { Sheet } from '../components/ui';
@@ -14,6 +16,7 @@ export function OutfitDetail({ id, onClose }: { id: string; onClose: () => void 
   const { state, dispatch, styleContext, toast } = useVesti();
   const o = state.outfits.find((x) => x.id === id);
   const [replace, setReplace] = useState<{ slot: Slot; current?: string } | null>(null);
+  const [naming, setNaming] = useState<string | null>(null);
   // Looking at an outfit is enough to make today count for the series.
   useEffect(() => { dispatch({ type: 'checkIn' }); }, [dispatch]);
 
@@ -40,9 +43,16 @@ export function OutfitDetail({ id, onClose }: { id: string; onClose: () => void 
 
   if (!o) return null;
   const worn = isToday(o.wornAt);
+  const saveName = (e?: FormEvent) => {
+    e?.preventDefault();
+    if (naming === null) return;
+    if (hasProfanity(naming)) { toast(PROFANITY_MESSAGE, 'error'); return; }
+    if (naming.trim() !== (o.name ?? '')) dispatch({ type: 'renameOutfit', id, name: naming });
+    setNaming(null);
+  };
 
   return (
-    <div className="page" role="dialog" aria-label={o.title}>
+    <div className="page" role="dialog" aria-label={o.name || 'Tenue'}>
       <div className="screen">
         <header className="topbar">
           <button className="back" onClick={onClose}><ChevronLeft size={22} /> Retour</button>
@@ -57,7 +67,18 @@ export function OutfitDetail({ id, onClose }: { id: string; onClose: () => void 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}><SourceBadge o={o} />
           {o.weather && <span className="tag">{o.weather.tempC}°C</span>}</div>
         {o.occasion && <p className="occasion-tag"><CalendarHeart size={14} /> Pour : {o.occasion}</p>}
-        <h1 className="h1">{o.title}</h1>
+        {naming !== null ? (
+          <form className="name-form" onSubmit={saveName}>
+            <input className="input" autoFocus value={naming} maxLength={MAX_OUTFIT_NAME} placeholder="Nom de la tenue" aria-label="Nom de la tenue"
+              onChange={(e) => setNaming(e.target.value)} onBlur={() => saveName()} onKeyDown={(e) => e.key === 'Escape' && setNaming(null)} enterKeyHint="done" />
+          </form>
+        ) : o.name ? (
+          <button className="name-btn" onClick={() => setNaming(o.name ?? '')} aria-label={`Renommer « ${o.name} »`}>
+            <h1 className="h1">{o.name}</h1><Pencil size={16} />
+          </button>
+        ) : (
+          <button className="btn btn-soft btn-sm name-add" onClick={() => setNaming('')}><Pencil size={14} /> Donner un nom</button>
+        )}
         <p className="lead">{o.explanation}</p>
 
         <div className="look" style={{ marginTop: 18 }}><OutfitBoard items={o.items} labels /></div>

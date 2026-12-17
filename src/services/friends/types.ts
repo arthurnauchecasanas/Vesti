@@ -32,6 +32,7 @@ export type WardrobeVisibility = 'private' | 'friends' | 'public';
 export interface SharedOutfit {
   /** Local calendar day (YYYY-MM-DD) of the outfit. */
   date: string;
+  /** Name the owner gave to the look, or empty: generated looks have no name. */
   title: string;
   pieces: SharedPiece[];
 }

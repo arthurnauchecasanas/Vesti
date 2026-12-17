@@ -11,6 +11,9 @@ import { resolveAI, AIError, type StylistAI } from '../services/ai';
 import { uid, todayKey, isToday } from '../lib/util';
 import { patchLabel, checkIn, emptyStreak, normalizeStreak, reconcile, MILESTONES, type PatchId, type Streak } from '../services/streak/streak';
 
+/** Longest name I can give to a look. */
+export const MAX_OUTFIT_NAME = 40;
+
 const initial = (): AppState => ({
   version: 1,
   onboarded: false,
@@ -39,6 +42,7 @@ type Action =
   | { type: 'updateItems'; id: string; items: OutfitItems; explanation?: string }
   | { type: 'feedback'; id: string; value: 'like' | 'dislike' | undefined }
   | { type: 'toggleSave'; id: string }
+  | { type: 'renameOutfit'; id: string; name: string }
   | { type: 'wear'; id: string }
   | { type: 'weather'; weather: Weather }
   | { type: 'engine'; engine: AppState['engine'] }
@@ -84,6 +88,10 @@ function reducer(s: AppState, a: Action): AppState {
       if (o.feedback) taste = learn(taste, o, s.wardrobe, o.feedback === 'like' ? -1 : 1); // undo previous
       if (a.value) taste = learn(taste, o, s.wardrobe, a.value === 'like' ? 1 : -1);
       return { ...s, taste, outfits: s.outfits.map((x) => (x.id === a.id ? { ...x, feedback: a.value } : x)) };
+    }
+    case 'renameOutfit': {
+      const name = a.name.trim().slice(0, MAX_OUTFIT_NAME);
+      return { ...s, outfits: s.outfits.map((x) => (x.id === a.id ? { ...x, name: name || undefined } : x)) };
     }
     case 'toggleSave': {
       const o = s.outfits.find((x) => x.id === a.id);

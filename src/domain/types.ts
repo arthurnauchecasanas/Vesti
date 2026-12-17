@@ -62,7 +62,10 @@ export type AISource = 'claude' | 'local';
 export interface Outfit {
   id: string;
   items: OutfitItems;
+  /** Title proposed by the stylist. Never shown: a look has no name until I give it one. */
   title: string;
+  /** Name I gave to this look. Without it the look is shown without a title. */
+  name?: string;
   explanation: string;
   source: AISource;
   createdAt: string;

@@ -24,7 +24,7 @@ function when(iso: string) {
   if (days < 7) return d.toLocaleDateString('fr-FR', { weekday: 'long' });
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
-const preview = (m: ChatMessage) => (m.mine ? 'Toi : ' : '') + (m.text || (m.outfit ? `👕 Look : ${m.outfit.title}` : m.garment ? `👕 ${m.garment.name}` : ''));
+const preview = (m: ChatMessage) => (m.mine ? 'Toi : ' : '') + (m.text || (m.outfit ? `👕 Look${m.outfit.title ? ` : ${m.outfit.title}` : ''}` : m.garment ? `👕 ${m.garment.name}` : ''));
 
 /** Messages tab: one conversation per friend, newest first. */
 export function Messages() {
@@ -128,7 +128,7 @@ export function ChatPage() {
             <div key={m.id}>
               {newDay && <p className="chat-day">{when(m.at) === time(m.at) ? 'Aujourd’hui' : when(m.at)}</p>}
               <div className={cx('bubble', m.mine ? 'mine' : 'theirs', (m.outfit || m.garment) && 'look')}>
-                {m.outfit && <div className="bubble-look"><OutfitBoard {...boardOf(noPhotoOutfit(m.outfit)!)} compact /><b>{m.outfit.title}</b></div>}
+                {m.outfit && <div className="bubble-look"><OutfitBoard {...boardOf(noPhotoOutfit(m.outfit)!)} compact />{m.outfit.title && <b>{m.outfit.title}</b>}</div>}
                 {m.garment && <GarmentBubble g={m.garment} />}
                 {m.text && <span>{m.text}</span>}
                 <span className="bubble-time">{time(m.at)}{m.mine && (m.readAt ? <CheckCheck size={13} aria-label="Lu" /> : <Check size={13} aria-label="Envoyé" />)}</span>

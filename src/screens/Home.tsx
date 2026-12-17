@@ -28,7 +28,7 @@ export function MiniOutfit({ o, onOpen }: { o: Outfit; onOpen: () => void }) {
   return (
     <button className="mini" onClick={onOpen}>
       <div className="frame"><OutfitBoard items={o.items} compact /></div>
-      <p className="t">{o.title}</p>
+      {o.name && <p className="t">{o.name}</p>}
       <p className="s">{o.saved && <Heart size={12} fill="currentColor" />}{o.source === 'claude' ? 'Claude' : 'Moteur local'}{o.feedback === 'like' ? ' · aimé' : ''}</p>
     </button>
   );
@@ -134,7 +134,7 @@ export function Home() {
             </div>
           )}
           {today && <>
-            <h2 className="h2 look-title" id="look-title">{today.title}</h2>
+            {today.name && <h2 className="h2 look-title" id="look-title">{today.name}</h2>}
             <p className="look-why">{today.explanation}</p>
             <div className="look-actions">
               <button className="btn btn-primary" onClick={() => nav.openOutfit(today.id)}>Voir la tenue complète <ArrowRight size={17} /></button>
@@ -201,7 +201,7 @@ function FriendsLooks() {
           <button key={fr.id} className="mini f-mini" onClick={() => f.openSheet({ friendId: fr.id })}>
             <div className="frame"><OutfitBoard {...boardOf(fr.share!.outfit!)} compact /></div>
             <p className="t f-mini-who"><FriendAvatar name={fr.name} size={22} />{fr.name}</p>
-            <p className="s">{fr.share?.streak ? <StreakPill current={liveCurrent(fr.share.streak)} patch={fr.share.streak.patch} /> : fr.share!.outfit!.title}</p>
+            <p className="s">{fr.share?.streak ? <StreakPill current={liveCurrent(fr.share.streak)} patch={fr.share.streak.patch} /> : fr.share!.outfit!.title || 'Look du jour'}</p>
           </button>
         ))}
         <button className="add-tile f-add-tile" onClick={() => f.openSheet()}>

@@ -224,7 +224,7 @@ function FriendPage({ friend, onGone }: { friend: Friend; onGone: () => void }) 
         {o ? (
           <div className="card f-outfit">
             <OutfitBoard {...boardOf(o)} labels />
-            <p className="f-outfit-t">{o.title}</p>
+            {o.title && <p className="f-outfit-t">{o.title}</p>}
           </div>
         ) : (
           <div className="card f-empty">{s?.outfitPrivate ? <><Lock size={22} /><span><b>Tenue privée</b><br />{friend.name} a choisi de garder sa tenue privée.</span></>

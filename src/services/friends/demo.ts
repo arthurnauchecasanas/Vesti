@@ -94,16 +94,16 @@ function withPerson(f: Friend): Friend {
 function seed(): DemoState {
   const share = (s: SharedStreak | null, o: SharedOutfit | null, priv = false): FriendShare => ({ streak: s, outfit: priv ? null : o, outfitPrivate: priv });
   const friends: Friend[] = [
-    { id: 'demo-lea', name: 'Léa', code: 'KEAH7QPX', since: iso(40), share: share(streak(23, 41, 'carte'), outfit('Old money du lundi', [
+    { id: 'demo-lea', name: 'Léa', code: 'KEAH7QPX', since: iso(40), share: share(streak(23, 41, 'carte'), outfit('', [
       piece('outerwear', 'Manteau long', 'coat', 'Camel'), piece('top', 'Pull torsadé', 'knit', 'Écru'),
       piece('bottom', 'Pantalon à pinces', 'trousers', 'Gris'), piece('shoes', 'Mocassins', 'loafers', 'Noir'), piece('accessory', 'Écharpe', 'scarf', 'Chocolat'),
     ])) },
-    { id: 'demo-hugo', name: 'Hugo', code: 'HUGZ4K2W', since: iso(12), share: share(streak(5, 12, 'bouton'), outfit('Street easy', [
+    { id: 'demo-hugo', name: 'Hugo', code: 'HUGZ4K2W', since: iso(12), share: share(streak(5, 12, 'bouton'), outfit('', [
       piece('top', 'Sweat à capuche', 'hoodie', 'Vert forêt'), piece('bottom', 'Jean ample', 'jeans', 'Denim'),
       piece('shoes', 'Baskets', 'sneakers', 'Blanc'), piece('accessory', 'Casquette', 'cap', 'Noir'),
     ])) },
     { id: 'demo-ines', name: 'Inès', code: 'NES8R3TW', since: iso(90), share: share(streak(58, 58, 'fantome'), null, true) },
-    { id: 'demo-tom', name: 'Tom', code: 'TMRB6Y9H', since: iso(5), share: share(streak(0, 9, 'cactus', true), outfit('Chill du dimanche', [
+    { id: 'demo-tom', name: 'Tom', code: 'TMRB6Y9H', since: iso(5), share: share(streak(0, 9, 'cactus', true), outfit('', [
       piece('top', 'T-shirt', 'tshirt', 'Blanc'), piece('bottom', 'Chino', 'trousers', 'Beige'), piece('shoes', 'Running', 'sneakers', 'Gris clair'),
     ], 3)) },
   ];
@@ -116,16 +116,16 @@ function seed(): DemoState {
 
 /** Shares given to people who accept later (incoming requests, codes typed in the demo). */
 const LATER: { name: string; share: FriendShare }[] = [
-  { name: 'Camille', share: { streak: streak(14, 30, 'carte'), outfitPrivate: false, outfit: outfit('Chic minimal', [
+  { name: 'Camille', share: { streak: streak(14, 30, 'carte'), outfitPrivate: false, outfit: outfit('', [
     piece('outerwear', 'Blazer', 'blazer', 'Marine'), piece('top', 'Chemise', 'shirt', 'Blanc'), piece('bottom', 'Jean droit', 'jeans', 'Marine'), piece('shoes', 'Derbies', 'derbies', 'Marron'),
   ]) } },
   { name: 'Malo', share: { streak: streak(2, 6, 'chaussette'), outfitPrivate: true, outfit: null } },
-  { name: 'Jade', share: { streak: streak(101, 101, 'etoile'), outfitPrivate: false, outfit: outfit('Vintage soft', [
+  { name: 'Jade', share: { streak: streak(101, 101, 'etoile'), outfitPrivate: false, outfit: outfit('', [
     piece('top', 'Polo en maille', 'polo', 'Bordeaux'), piece('bottom', 'Pantalon', 'trousers', 'Écru'), piece('shoes', 'Mocassins', 'loafers', 'Marron'),
   ]) } },
 ];
 const SHARE_OF: Record<string, FriendShare> = {
-  Sacha: { streak: streak(9, 9, 'cactus'), outfitPrivate: false, outfit: outfit('Techwear du jour', [
+  Sacha: { streak: streak(9, 9, 'cactus'), outfitPrivate: false, outfit: outfit('', [
     piece('outerwear', 'Doudoune', 'puffer', 'Noir'), piece('top', 'T-shirt', 'tshirt', 'Noir'), piece('bottom', 'Cargo', 'trousers', 'Kaki'), piece('shoes', 'Running', 'sneakers', 'Gris clair'),
   ]) },
   Nina: { streak: streak(31, 31, 'fantome'), outfitPrivate: true, outfit: null },
