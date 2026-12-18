@@ -24,9 +24,9 @@ function texts(e: StreakEvent, current: number, best: number): { title: string; 
     case 'up':
       return e.count === 1
         ? { title: 'Série lancée\u00a0!', sub: 'Reviens demain pour la continuer.', from: 0 }
-        : { title: `${e.count} jours d’affilée\u00a0!`, sub: 'Ta série continue. À demain\u00a0!', from: e.count - 1 };
+        : { title: 'Ta série continue\u00a0!', sub: 'Reviens demain pour coudre le jour suivant.', from: e.count - 1 };
     case 'freeze-earned':
-      return { title: `${e.count} jours d’affilée\u00a0!`, sub: 'Tu gagnes un gel de série ❄️', from: e.count - 1 };
+      return { title: 'Un gel de série gagné ❄️', sub: 'Il sauvera ta série si tu oublies un jour.', from: e.count - 1 };
     case 'milestone': {
       const m = MILESTONES.find((x) => x.days === e.days);
       return { title: m ? m.badge : `${e.days} jours !`, sub: m ? `Nouveau patch «\u00a0${patchLabel(m.patch)}\u00a0» cousu\u00a0!` : 'Nouveau patch cousu\u00a0!', from: e.days - 1 };
