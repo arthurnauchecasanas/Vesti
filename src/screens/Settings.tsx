@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, Sparkles, Cpu, RotateCcw, Shirt, Trash2, KeyRound, LogIn, LogOut, UserPlus, Cloud, CloudOff, UserX, Lock, Users, Palette, Ban, SlidersHorizontal, SunMoon, Check, Shield, Database, User, ChevronRight } from 'lucide-react';
+import { ChevronLeft, Sparkles, Cpu, RotateCcw, Shirt, Trash2, KeyRound, LogIn, LogOut, UserPlus, Cloud, CloudOff, UserX, Lock, Users, Palette, Ban, SlidersHorizontal, SunMoon, Check, Heart, Shield, Database, User, ChevronRight } from 'lucide-react';
 import { useAuth } from '../store/auth';
 import { useFriends } from '../store/friends';
 import { AccountSheet, type AccountMode } from '../components/AccountSheet';
@@ -13,7 +13,7 @@ import { COLORS, FITS, STYLES } from '../domain/catalog';
 import { StyleIcon } from '../components/StyleIcon';
 import type { StyleTag } from '../domain/types';
 import { describeTaste } from '../services/stylist/taste';
-import { setAppearance, useAppearance } from '../lib/theme';
+import { BUTTON_STYLES, setAppearance, setButtonStyle, useAppearance, useButtonStyle } from '../lib/theme';
 import { themeChoice } from '../services/streak/theme';
 import { STREAK_THEMES, unlockedThemes } from '../services/streak/streak';
 
@@ -24,7 +24,7 @@ const SECTIONS: { id: SettingsSection; title: string; hint: string; icon: typeof
   { id: 'style', title: 'Mon style', hint: 'Les styles que tu aimes, ou pas', icon: Shirt },
   { id: 'colors', title: 'Mes couleurs', hint: 'Tes couleurs préférées', icon: Palette },
   { id: 'outfit', title: 'Préférences de tenue', hint: 'Coupe, formalité, accessoires', icon: SlidersHorizontal },
-  { id: 'appearance', title: 'Apparence', hint: 'Mode clair ou sombre, couleur du thème', icon: SunMoon },
+  { id: 'appearance', title: 'Apparence', hint: 'Mode clair ou sombre, couleur du thème, style des boutons', icon: SunMoon },
   { id: 'privacy', title: 'Confidentialité', hint: 'Ce que tes amis peuvent voir', icon: Shield },
   { id: 'ai', title: 'Intelligence artificielle', hint: 'Claude et ce que VESTY a appris', icon: Sparkles },
   { id: 'account', title: 'Compte', hint: 'Connexion et sauvegarde', icon: Users },
@@ -57,6 +57,7 @@ export function Settings({ onClose, initial }: { onClose: () => void; initial?: 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const { appearance } = useAppearance();
+  const buttonStyle = useButtonStyle();
   const themeName = themeChoice(state).name;
   const streak = streakOf(state);
   const visibility = p.outfitVisibility ?? 'private';
@@ -151,6 +152,19 @@ export function Settings({ onClose, initial }: { onClose: () => void; initial?: 
           <p className="muted small" style={{ margin: '10px 0 0' }}>{p.favoriteColors.length
             ? 'Tes couleurs préférées et celles gagnées avec ta série.'
             : 'Choisis des couleurs dans « Mes couleurs » pour teinter l’app.'}</p>
+          <div className="field" style={{ margin: '26px 0 0' }}><span>Style des boutons</span></div>
+          <div className="bs-grid" role="radiogroup" aria-label="Style des boutons">
+            {BUTTON_STYLES.map((b) => (
+              <button key={b.id} type="button" role="radio" aria-checked={buttonStyle === b.id}
+                className={`bs-demo${buttonStyle === b.id ? ' on' : ''}`} data-bs={b.id} onClick={() => setButtonStyle(b.id)}>
+                <span className="bs-row" aria-hidden="true">
+                  <span className="btn btn-primary">Ok</span>
+                  <span className="icon-btn"><Heart size={17} /></span>
+                </span>
+                <span className="bs-name">{buttonStyle === b.id && <Check size={14} />}{b.label}</span>
+              </button>))}
+          </div>
+          <p className="muted small" style={{ margin: '6px 0 0' }}>Les boutons prennent la couleur de ton thème.</p>
         </section>}
         {section === 'privacy' && <section className="settings-body">
           <div className="field"><span>Ma tenue du jour</span>

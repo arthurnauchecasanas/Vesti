@@ -159,3 +159,43 @@ export function useAppearance(): { appearance: Appearance; dark: boolean } {
   const appearance = a as Appearance;
   return { appearance, dark: appearance === 'dark' || (appearance === 'auto' && sys === '1') };
 }
+
+/* ---------- Button style: how buttons are drawn, kept on this device ---------- */
+export type ButtonStyle = 'doux' | 'touche' | 'chrome' | 'classique' | 'ombre' | 'relief' | 'degrade' | 'argile';
+export const BUTTON_STYLES: { id: ButtonStyle; label: string }[] = [
+  { id: 'doux', label: 'Doux' },
+  { id: 'touche', label: 'Touche' },
+  { id: 'chrome', label: 'Chrome' },
+  { id: 'classique', label: 'Classique' },
+  { id: 'ombre', label: 'Ombre' },
+  { id: 'relief', label: 'Relief 3D' },
+  { id: 'degrade', label: 'Dégradé' },
+  { id: 'argile', label: 'Argile' },
+];
+const BTN_KEY = 'vesty-button-style';
+const btnListeners = new Set<() => void>();
+
+function readButtonStyle(): ButtonStyle {
+  try { const v = localStorage.getItem(BTN_KEY); if (BUTTON_STYLES.some((s) => s.id === v)) return v as ButtonStyle; } catch { /* sandboxed */ }
+  return 'doux';
+}
+let currentBtn = readButtonStyle();
+/** Drawn by the CSS through html[data-btn] (see "STYLES DE BOUTON" in global.css). */
+function paintButtonStyle() {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (currentBtn === 'doux') delete root.dataset.btn; else root.dataset.btn = currentBtn;
+}
+paintButtonStyle();
+
+export function setButtonStyle(s: ButtonStyle) {
+  currentBtn = s;
+  try { localStorage.setItem(BTN_KEY, s); } catch { /* sandboxed */ }
+  paintButtonStyle();
+  btnListeners.forEach((f) => f());
+}
+const subscribeBtn = (f: () => void) => { btnListeners.add(f); return () => { btnListeners.delete(f); }; };
+const btnSnapshot = () => currentBtn;
+export function useButtonStyle(): ButtonStyle {
+  return useSyncExternalStore(subscribeBtn, btnSnapshot, btnSnapshot);
+}

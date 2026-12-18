@@ -461,16 +461,24 @@ body { background: var(--bg); }
 /* Buttons: raised pills; pressed = sunk */
 .btn { transition: box-shadow .2s var(--ease), transform .2s var(--ease), color .2s, opacity .2s; font-weight: 600; }
 .btn:active { transform: scale(.985); }
-.btn-primary { background: var(--btn-grad); color: var(--on-btn); box-shadow: var(--raise-sm); text-shadow: 0 1px 1px rgba(0, 0, 0, .15); }
-.btn-primary:active { box-shadow: inset 3px 3px 7px rgba(0, 0, 0, .28), inset -2px -2px 5px rgba(255, 255, 255, .18); }
-.btn-secondary, .btn-soft { background: var(--bg); color: var(--ink); box-shadow: var(--raise-sm); }
-.btn-secondary:active, .btn-soft:active, .btn-danger:active { box-shadow: var(--inset-sm); }
-.btn-danger { background: var(--bg); color: var(--danger); box-shadow: var(--raise-sm); }
+/* Every value goes through a --b1 (primary), --b2 (secondary) or --bi (round icon) variable:
+   unset, it falls back to the soft UI; a button style (html[data-btn], end of file) fills them. */
+.btn-primary, .btn-secondary, .btn-soft, .btn-danger {
+  border: var(--b2-bd, 0); border-radius: var(--b-r, 999px); font-family: var(--b-ff, inherit); font-weight: var(--b-fw, 600);
+  letter-spacing: var(--b-ls, normal); text-transform: var(--b-tt, none); font-size: var(--b-fs, 15px); }
+.btn-sm:is(.btn-primary, .btn-secondary, .btn-soft, .btn-danger) { font-size: var(--b-fs-sm, 14px); }
+.btn-primary { background: var(--b1-bg, var(--btn-grad)); color: var(--b1-fg, var(--on-btn)); box-shadow: var(--b1-sh, var(--raise-sm));
+  text-shadow: var(--b1-ts, 0 1px 1px rgba(0, 0, 0, .15)); border: var(--b1-bd, 0); }
+.btn-primary:active { box-shadow: var(--b1-sh-on, inset 3px 3px 7px rgba(0, 0, 0, .28), inset -2px -2px 5px rgba(255, 255, 255, .18)); transform: var(--b-press, scale(.985)); }
+.btn-secondary, .btn-soft { background: var(--b2-bg, var(--bg)); color: var(--b2-fg, var(--ink)); box-shadow: var(--b2-sh, var(--raise-sm)); }
+.btn-secondary:active, .btn-soft:active, .btn-danger:active { box-shadow: var(--b2-sh-on, var(--inset-sm)); transform: var(--b-press, scale(.985)); }
+.btn-danger { background: var(--b2-bg, var(--bg)); color: var(--danger); box-shadow: var(--b2-sh, var(--raise-sm)); }
 .btn-ghost { color: var(--ink-2); }
 .btn-ghost:active { box-shadow: var(--inset-sm); }
 .btn:disabled { opacity: .5; box-shadow: none; }
-.icon-btn, .icon-btn.plain { background: var(--bg); box-shadow: var(--raise-sm); transition: box-shadow .2s var(--ease), color .2s; }
-.icon-btn:active { transform: none; box-shadow: var(--inset-sm); }
+.icon-btn, .icon-btn.plain { background: var(--bi-bg, var(--bg)); color: var(--bi-fg, inherit); border: var(--bi-bd, 0); border-radius: var(--bi-r, 999px);
+  box-shadow: var(--bi-sh, var(--raise-sm)); transition: box-shadow .2s var(--ease), color .2s, transform .2s var(--ease); }
+.icon-btn:active { transform: var(--b-press, none); box-shadow: var(--bi-sh-on, var(--inset-sm)); }
 .icon-btn.on { background: var(--bg); color: var(--accent); box-shadow: var(--inset-sm); }
 .back { box-shadow: var(--raise-xs); background: var(--bg); padding-right: 14px; }
 .back:active { box-shadow: var(--inset-sm); }
@@ -583,7 +591,7 @@ body { background: var(--bg); }
 .tab { color: var(--muted); height: 56px; margin: 0 3px; transition: color .25s, box-shadow .25s var(--ease); }
 .tab.on { color: var(--accent); box-shadow: var(--inset-sm); }
 .tab.on .ic { transform: none; }
-.tab-scan { background: var(--btn-grad); color: var(--on-btn); border-radius: 50%; box-shadow: var(--raise-sm), 0 0 0 6px var(--bg); }
+.tab-scan { background: var(--b1-bg, var(--btn-grad)); color: var(--b1-fg, var(--on-btn)); border: var(--b1-bd, 0); border-radius: var(--bi-r, 50%); box-shadow: var(--b1-sh, var(--raise-sm)), 0 0 0 6px var(--bg); }
 .tab-scan.on { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); }
 
 /* Toasts */
@@ -677,7 +685,7 @@ html[data-theme="dark"] .logo-img { filter: invert(1); }
 @media (min-width: 560px) {
   html[data-theme="dark"] .device { box-shadow: 22px 22px 50px var(--lo), -18px -18px 44px var(--hi), inset 0 0 0 1px rgba(255, 255, 255, .05); }
 }
-html[data-theme="dark"] .btn-primary:active { box-shadow: inset 3px 3px 7px rgba(0, 0, 0, .45), inset -2px -2px 5px rgba(255, 255, 255, .08); }
+html[data-theme="dark"] .btn-primary:active { box-shadow: var(--b1-sh-on, inset 3px 3px 7px rgba(0, 0, 0, .45), inset -2px -2px 5px rgba(255, 255, 255, .08)); }
 html[data-theme="dark"] .backdrop { background: rgba(0, 0, 0, .5); }
 html[data-theme="dark"] .loading-board { background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .07) 40%, transparent 60%) var(--bg); background-size: 200% 100%; }
 html[data-theme="dark"] .swatch { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18), 1px 1px 2px var(--lo); }
@@ -1016,4 +1024,123 @@ button.bubble:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) {
   .streak-launch, .sl-card, .sl-reveal, .sl-sparks i, .sl-roll, .sl-title, .sl-sub { animation: none; }
   .sl-sparks { display: none; }
+}
+
+/* =====================================================================
+   STYLES DE BOUTON — html[data-btn="…"] (Paramètres › Apparence)
+   Each style only fills the --b1 / --b2 / --bi variables read by the button
+   rules of the soft UI layer, so it follows the theme colour (--btn, or the
+   brighter --accent for the coloured styles) and the dark mode. A .bs-demo[data-bs] tile sets its own values for its preview.
+   ===================================================================== */
+.bs-demo[data-bs="doux"] {
+  --b1-bg: initial; --b1-fg: initial; --b1-bd: initial; --b1-sh: initial; --b1-sh-on: initial; --b1-ts: initial;
+  --b2-bg: initial; --b2-fg: initial; --b2-bd: initial; --b2-sh: initial; --b2-sh-on: initial;
+  --bi-bg: initial; --bi-fg: initial; --bi-bd: initial; --bi-sh: initial; --bi-sh-on: initial; --bi-r: initial;
+  --b-r: initial; --b-ff: initial; --b-fw: initial; --b-ls: initial; --b-tt: initial; --b-fs: initial; --b-fs-sm: initial; --b-press: initial;
+}
+
+/* Touche : grosse touche bombée posée dans un cadre sombre, qui s'enfonce. */
+html[data-btn="touche"], .bs-demo[data-bs="touche"] {
+  --bz: color-mix(in srgb, var(--btn) 22%, #2b2522);
+  --b-r: 18px; --bi-r: 16px; --b-fw: 700; --b-press: translateY(3px);
+  --b1-bg: radial-gradient(120% 90% at 50% 18%, color-mix(in srgb, var(--btn) 70%, #fff), var(--btn) 70%);
+  --b1-fg: var(--on-btn); --b1-ts: 0 1px 2px rgba(0, 0, 0, .25);
+  --b1-sh: inset 0 2px 1px rgba(255, 255, 255, .5), inset 0 -5px 8px rgba(0, 0, 0, .22), 0 0 0 3px var(--bz), 0 5px 0 3px var(--bz), 0 12px 18px 2px rgba(0, 0, 0, .28);
+  --b1-sh-on: inset 0 2px 1px rgba(255, 255, 255, .35), inset 0 -2px 6px rgba(0, 0, 0, .25), 0 0 0 3px var(--bz), 0 2px 0 3px var(--bz), 0 5px 10px 2px rgba(0, 0, 0, .25);
+  --b2-bg: radial-gradient(120% 90% at 50% 18%, #fdfbf9, #ddd6d1 72%);
+  --b2-fg: #4a423e;
+  --b2-sh: inset 0 2px 1px #fff, inset 0 -5px 8px rgba(70, 50, 40, .18), 0 0 0 3px #5a4f4a, 0 5px 0 3px #4a403c, 0 12px 18px 2px rgba(0, 0, 0, .25);
+  --b2-sh-on: inset 0 2px 1px #fff, inset 0 -2px 6px rgba(70, 50, 40, .2), 0 0 0 3px #5a4f4a, 0 2px 0 3px #4a403c, 0 5px 10px 2px rgba(0, 0, 0, .22);
+  --bi-bg: var(--b2-bg); --bi-fg: #5a514c; --bi-sh: var(--b2-sh); --bi-sh-on: var(--b2-sh-on);
+}
+
+/* Chrome : pilule métal poli, lettres capitales espacées, halo de la couleur du thème. */
+html[data-btn="chrome"], .bs-demo[data-bs="chrome"] {
+  --b-fw: 700; --b-ls: .14em; --b-tt: uppercase; --b-fs: 13px; --b-fs-sm: 12px; --b-press: translateY(1px);
+  --b1-bg: linear-gradient(180deg, #fbfbfe 0%, color-mix(in srgb, var(--btn) 18%, #c9c9d4) 46%, color-mix(in srgb, var(--btn) 30%, #8c8ca2) 100%);
+  --b1-fg: color-mix(in srgb, var(--btn) 35%, #12122a); --b1-ts: 0 1px 0 rgba(255, 255, 255, .7);
+  --b1-sh: inset 0 2px 2px rgba(255, 255, 255, .95), inset 0 -3px 5px rgba(0, 0, 0, .22), 0 4px 0 color-mix(in srgb, var(--btn) 55%, #9a9ab4), 0 14px 30px -6px color-mix(in srgb, var(--btn) 70%, transparent);
+  --b1-sh-on: inset 0 2px 2px rgba(255, 255, 255, .8), inset 0 -2px 4px rgba(0, 0, 0, .25), 0 2px 0 color-mix(in srgb, var(--btn) 55%, #9a9ab4), 0 8px 18px -6px color-mix(in srgb, var(--btn) 70%, transparent);
+  --b2-bg: linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, #fff), color-mix(in srgb, var(--bg) 88%, #000));
+  --b2-fg: var(--ink);
+  --b2-sh: inset 0 1px 1px rgba(255, 255, 255, .8), inset 0 -2px 3px rgba(0, 0, 0, .12), 0 0 0 1px color-mix(in srgb, var(--bg) 75%, #000), 0 8px 18px -10px rgba(0, 0, 0, .45);
+  --b2-sh-on: inset 0 2px 4px rgba(0, 0, 0, .18), 0 0 0 1px color-mix(in srgb, var(--bg) 75%, #000);
+  --bi-bg: var(--b2-bg); --bi-sh: var(--b2-sh); --bi-sh-on: var(--b2-sh-on);
+}
+
+/* Classique : contour fin, lettres à empattements, aucune ombre. */
+html[data-btn="classique"], .bs-demo[data-bs="classique"] {
+  --b-ff: 'Instrument Serif', 'Times New Roman', serif; --b-fw: 400; --b-fs: 19px; --b-fs-sm: 17px; --b-press: scale(.98);
+  --b1-bg: transparent; --b1-fg: var(--ink); --b1-ts: none; --b1-bd: 1.5px solid var(--ink);
+  --b1-sh: none; --b1-sh-on: inset 0 0 0 40px color-mix(in srgb, var(--ink) 8%, transparent);
+  --b2-bg: transparent; --b2-fg: var(--ink-2); --b2-bd: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  --b2-sh: none; --b2-sh-on: inset 0 0 0 40px color-mix(in srgb, var(--ink) 6%, transparent);
+  --bi-bg: transparent; --bi-bd: 1px solid color-mix(in srgb, var(--ink) 40%, transparent); --bi-sh: none; --bi-sh-on: inset 0 0 0 30px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+/* Ombre : pilule claire et plate qui flotte sur une grande ombre douce. */
+html[data-btn="ombre"], .bs-demo[data-bs="ombre"] {
+  --b-press: translateY(2px);
+  --b1-bg: color-mix(in srgb, var(--accent) 78%, #fff); --b1-fg: #fff; --b1-ts: none;
+  --b1-sh: 0 18px 30px -12px color-mix(in srgb, var(--accent) 70%, #000), 0 4px 10px -4px color-mix(in srgb, var(--accent) 40%, transparent);
+  --b1-sh-on: 0 8px 16px -10px color-mix(in srgb, var(--accent) 70%, #000);
+  --b2-bg: color-mix(in srgb, var(--bg) 70%, #fff); --b2-fg: var(--ink);
+  --b2-sh: 0 16px 28px -14px color-mix(in srgb, var(--bg) 40%, #000), 0 3px 8px -4px rgba(0, 0, 0, .12);
+  --b2-sh-on: 0 6px 12px -8px color-mix(in srgb, var(--bg) 40%, #000);
+  --bi-bg: var(--b2-bg); --bi-sh: var(--b2-sh); --bi-sh-on: var(--b2-sh-on);
+}
+
+/* Relief 3D : pilule sombre cerclée de noir, qui rayonne de la couleur du thème. */
+html[data-btn="relief"], .bs-demo[data-bs="relief"] {
+  --rl: color-mix(in srgb, var(--accent) 18%, #07060f);
+  --b-press: translateY(2px);
+  --b1-bg: linear-gradient(180deg, color-mix(in srgb, var(--accent) 62%, #000), color-mix(in srgb, var(--accent) 40%, #000));
+  --b1-fg: color-mix(in srgb, var(--accent) 35%, #fff); --b1-ts: none; --b1-bd: 3px solid var(--rl);
+  --b1-sh: inset 0 2px 0 rgba(255, 255, 255, .14), 0 4px 0 var(--rl), 0 0 26px 2px color-mix(in srgb, var(--accent) 55%, transparent);
+  --b1-sh-on: inset 0 2px 6px rgba(0, 0, 0, .4), 0 1px 0 var(--rl), 0 0 16px color-mix(in srgb, var(--accent) 45%, transparent);
+  --b2-bg: linear-gradient(180deg, color-mix(in srgb, var(--bg) 80%, #fff), var(--bg)); --b2-fg: var(--ink);
+  --b2-bd: 2.5px solid color-mix(in srgb, var(--ink) 85%, var(--bg));
+  --b2-sh: inset 0 2px 0 rgba(255, 255, 255, .35), 0 4px 0 color-mix(in srgb, var(--ink) 85%, var(--bg));
+  --b2-sh-on: inset 0 2px 4px rgba(0, 0, 0, .15), 0 1px 0 color-mix(in srgb, var(--ink) 85%, var(--bg));
+  --bi-bg: var(--b2-bg); --bi-bd: var(--b2-bd); --bi-sh: var(--b2-sh); --bi-sh-on: var(--b2-sh-on);
+}
+
+/* Dégradé : de la couleur du thème vers un corail, avec un anneau de lumière. */
+html[data-btn="degrade"], .bs-demo[data-bs="degrade"] {
+  --dg: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 35%, #8a5f9c) 52%, #e0795b);
+  --b-fw: 700; --b-ls: .02em; --b-press: scale(.97);
+  --b1-bg: var(--dg); --b1-fg: #fff; --b1-ts: 0 0 8px rgba(255, 255, 255, .55);
+  --b1-sh: 0 0 0 6px color-mix(in srgb, var(--accent) 20%, transparent), 0 10px 24px -8px color-mix(in srgb, #e0795b 60%, transparent);
+  --b1-sh-on: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+  --b2-bg: linear-gradient(var(--bg), var(--bg)) padding-box, var(--dg) border-box; --b2-fg: var(--ink); --b2-bd: 2px solid transparent;
+  --b2-sh: 0 8px 18px -10px color-mix(in srgb, var(--accent) 60%, transparent); --b2-sh-on: none;
+  --bi-bg: var(--b2-bg); --bi-bd: var(--b2-bd); --bi-sh: var(--b2-sh); --bi-sh-on: none;
+}
+
+/* Argile : pâte gonflée, mate, éclairée de l'intérieur. */
+html[data-btn="argile"], .bs-demo[data-bs="argile"] {
+  --b-fw: 700; --b-press: scale(.96);
+  --b1-bg: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent)); --b1-fg: #fff; --b1-ts: 0 1px 1px rgba(0, 0, 0, .18);
+  --b1-sh: inset 0 5px 9px rgba(255, 255, 255, .35), inset 0 -7px 12px rgba(0, 0, 0, .2), 0 14px 28px -8px color-mix(in srgb, var(--accent) 65%, transparent);
+  --b1-sh-on: inset 0 3px 6px rgba(255, 255, 255, .25), inset 0 -3px 8px rgba(0, 0, 0, .25), 0 6px 14px -6px color-mix(in srgb, var(--accent) 60%, transparent);
+  --b2-bg: linear-gradient(180deg, color-mix(in srgb, var(--bg) 60%, #fff), var(--bg)); --b2-fg: var(--ink);
+  --b2-sh: inset 0 5px 9px rgba(255, 255, 255, .55), inset 0 -7px 12px color-mix(in srgb, var(--bg) 80%, #000), 0 12px 24px -10px color-mix(in srgb, var(--bg) 45%, #000);
+  --b2-sh-on: inset 0 3px 6px rgba(255, 255, 255, .4), inset 0 -3px 8px color-mix(in srgb, var(--bg) 75%, #000);
+  --bi-bg: var(--b2-bg); --bi-sh: var(--b2-sh); --bi-sh-on: var(--b2-sh-on);
+}
+html[data-theme="dark"][data-btn="touche"], html[data-theme="dark"] .bs-demo[data-bs="touche"] { --bz: #0d0b0a; }
+html[data-theme="dark"][data-btn="ombre"], html[data-theme="dark"] .bs-demo[data-bs="ombre"] { --b2-bg: color-mix(in srgb, var(--bg) 82%, #fff); }
+
+/* Le choix dans Paramètres : une tuile par style, avec ses vrais boutons en aperçu. */
+.bs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 4px 0 8px; }
+.bs-demo { display: grid; gap: 14px; justify-items: center; padding: 20px 10px 12px; border-radius: 22px; background: var(--bg); box-shadow: var(--raise-sm); text-align: center; }
+.bs-demo.on { box-shadow: var(--inset-sm), 0 0 0 2px var(--accent); }
+.bs-demo .bs-row { display: flex; align-items: center; gap: 12px; pointer-events: none; }
+.bs-demo .btn { height: 38px; padding: 0 16px; }
+.bs-demo .icon-btn { width: 38px; height: 38px; }
+.bs-demo .bs-name { font-size: 13px; font-weight: 700; color: var(--ink-2); display: inline-flex; align-items: center; gap: 5px; }
+.bs-demo.on .bs-name { color: var(--accent); }
+/* In dark mode the accent is lifted (lighter): coloured fills take dark text so it stays readable. */
+html[data-theme="dark"]:is([data-btn="ombre"], [data-btn="argile"]), html[data-theme="dark"] .bs-demo:is([data-bs="ombre"], [data-bs="argile"]) {
+  --b1-fg: color-mix(in srgb, var(--accent) 22%, #0c0d14); --b1-ts: none;
 }
