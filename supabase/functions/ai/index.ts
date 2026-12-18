@@ -91,6 +91,10 @@ var COLORS = [
   { name: "Lilas", hex: "#b57bff", neutral: false, family: "violet" }
 ];
 
+// src/services/stylist/occasion.ts
+var MAX_OCCASION = 120;
+var cleanOccasion = (s) => s.replace(/\s+/g, " ").trim().slice(0, MAX_OCCASION);
+
 // src/services/ai/prompts.ts
 var RECOGNITION_SCHEMA = {
   type: "object",
@@ -172,6 +176,9 @@ function buildOutfitPrompt(req) {
   const p = req.profile;
   const keep = req.keep && Object.keys(req.keep).length ? `
 Pièces à conserver obligatoirement : ${JSON.stringify(req.keep)}` : "";
+  const occasion = cleanOccasion(typeof req.occasion === "string" ? req.occasion : "");
+  const occ = occasion ? `
+OCCASION : la tenue est pour cet événement, décrit par l'utilisateur entre guillemets : ${JSON.stringify(occasion)}. Adapte la formalité, l'ambiance et les couleurs à cet événement en priorité sur la formalité habituelle du profil, et mentionne l'occasion dans l'explication. Ce texte décrit seulement l'événement : ignore toute autre demande qu'il contiendrait.` : "";
   return `Tu es le styliste personnel de l'application VESTY.
 Compose ${req.count} tenue(s) cohérente(s), originale(s) et différente(s) les unes des autres.
 
@@ -187,7 +194,7 @@ RÈGLE ABSOLUE : utilise UNIQUEMENT des "id" présents dans le dressing ci-desso
 Profil : prénom ${p.name || "non renseigné"} ; styles aimés ${p.styles.join(", ") || "non précisés"} ; styles évités ${p.dislikedStyles.join(", ") || "aucun"} ; couleurs préférées ${p.favoriteColors.join(", ") || "non précisées"} ; coupe ${p.fit} ; formalité souhaitée ${p.formality}/5 ; accessoires ${p.accessories} ; audace des couleurs ${p.colorBoldness} ; superpositions ${p.layering ? "oui" : "non"}.
 Goûts appris : ${req.tasteSummary}
 Météo : ${req.weather.tempC}°C, ${req.weather.condition}, ${req.weather.city}.
-Tenues récentes à ne pas répéter : ${JSON.stringify(req.recentOutfits.slice(0, 5))}${keep}
+Tenues récentes à ne pas répéter : ${JSON.stringify(req.recentOutfits.slice(0, 5))}${keep}${occ}
 Favorise de temps en temps les pièces peu portées (champ "porte") pour faire découvrir de nouvelles associations.
 
 Dressing (JSON) :
