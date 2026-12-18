@@ -58,6 +58,8 @@ export function AccountSheet({ mode: initialMode = 'signup', onClose, onDone }: 
       if (mode === 'login') await login(email, password);
       if (mode === 'newPassword') await savePassword(password);
       onDone?.(mode);
+      // Close on success: otherwise a screen that stays (onboarding, settings) keeps the button stuck on "Un instant…".
+      onClose();
     } catch (err) {
       setError(err instanceof AccountError ? err.message : 'Une erreur est survenue, réessaie.');
       setBusy(false);
