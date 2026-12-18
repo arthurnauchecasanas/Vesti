@@ -14,7 +14,7 @@ test('typed codes are normalized', () => {
 });
 
 test('a QR code gives a code, from an invitation link or a bare code', () => {
-  assert.equal(codeFromText('https://vesti.kalak.xyz/#ami=ECYUEGU4'), 'ECYUEGU4');
+  assert.equal(codeFromText('https://vesty-ddfp.netlify.app/#ami=ECYUEGU4'), 'ECYUEGU4');
   assert.equal(codeFromText('https://exemple.fr/?ami=ecyu-egu4'), 'ECYUEGU4');
   assert.equal(codeFromText('ECYU-EGU4'), 'ECYUEGU4');
   assert.equal(codeFromText('https://exemple.fr/'), null);
