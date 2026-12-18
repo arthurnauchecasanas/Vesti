@@ -2,7 +2,7 @@
  * Daily streak ("série") shown as an embroidered patch, in the spirit of Duolingo. Pure functions only: no clock,
  * no storage. The caller passes the local calendar day (todayKey()) and the current time.
  *
- * - A day counts once the user did one light action in the app (see the store).
+ * - A day counts as soon as the user opens the app (or does one light action in it, see the store).
  * - Missing a day breaks the series, unless a freeze ("gel") covers it: freezes are consumed
  *   automatically, one per missed day, only when there are enough to cover every missed day.
  * - One freeze is earned for every 7 days of series, up to MAX_FREEZES in stock.
@@ -201,6 +201,6 @@ export function encouragement(s: Streak, today: string): string {
     const n = nextMilestone(s);
     return n ? `Plus que ${n.m.days - s.current} jour${n.m.days - s.current > 1 ? 's' : ''} avant « ${n.m.badge} ».` : 'Tu as tout débloqué. Légendaire.';
   }
-  if (st === 'waiting') return s.current === 1 ? 'Reviens aujourd’hui pour continuer ta série.' : `Ouvre ton look du jour pour garder tes ${s.current} jours.`;
-  return s.best > 0 ? `Ton record : ${s.best} jour${s.best > 1 ? 's' : ''}. Une nouvelle série commence aujourd’hui.` : 'Ouvre ton look du jour pour coudre ton premier patch.';
+  if (st === 'waiting') return s.current === 1 ? 'Reviens aujourd’hui pour continuer ta série.' : `Ouvre Vesty aujourd’hui pour garder tes ${s.current} jours.`;
+  return s.best > 0 ? `Ton record : ${s.best} jour${s.best > 1 ? 's' : ''}. Une nouvelle série commence aujourd’hui.` : 'Ouvre Vesty chaque jour pour coudre ton premier patch.';
 }

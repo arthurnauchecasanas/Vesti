@@ -48,7 +48,7 @@ export function StreakSheet({ onClose }: { onClose: () => void }) {
         <div className="kpi"><div className="v freeze">{s.freezes}<span>/{MAX_FREEZES}</span></div><div className="l">Gels de série</div></div>
       </div>
       <p className="muted small streak-help"><Snowflake size={13} /> Un gel gagné tous les {FREEZE_EVERY} jours de série ({MAX_FREEZES} au maximum). Si tu oublies un jour, il est utilisé tout seul pour sauver ta série.</p>
-      <p className="muted small streak-help">Un jour compte dès que tu ouvres ton look du jour, aimes, sauvegardes ou portes une tenue, ou ajoutes une pièce.</p>
+      <p className="muted small streak-help">Un jour compte dès que tu ouvres Vesty : pas besoin de cliquer sur quoi que ce soit.</p>
 
       {next && <div className="streak-next">
         <div className="section-head" style={{ margin: '0 0 8px' }}><h3 className="h3">Prochain palier : {next.m.days} jours</h3><span className="muted small">{next.m.days - s.current} j</span></div>

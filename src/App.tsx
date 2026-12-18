@@ -20,6 +20,7 @@ import { applyTheme, useAppearance } from './lib/theme';
 import { themeChoice } from './services/streak/theme';
 import { FriendsProvider, useFriends } from './store/friends';
 import { FriendsSheet } from './components/FriendsSheet';
+import { StreakLaunch } from './components/StreakLaunch';
 
 const TAB_HASH: Record<Tab, string> = { home: 'accueil', wardrobe: 'dressing', scan: 'scanner', messages: 'messages', profile: 'profil' };
 // Old links to the statistics tab land on Profile, which opens the statistics page.
@@ -35,6 +36,7 @@ function Shell() {
   const [settings, setSettings] = useState<SettingsSection | 'hub' | false>(false);
   const [stats, setStats] = useState(() => location.hash === '#statistiques');
   const [savedOpen, setSavedOpen] = useState(false);
+  const [launching, setLaunching] = useState(false);
 
   // Theme follows the favourite colour chosen in Profile (explicit choice first, else the first favourite).
   const themeHex = themeChoice(state).hex;
@@ -66,7 +68,7 @@ function Shell() {
     <NavContext.Provider value={nav}>
       <div className="stage">
         <div className="device">
-          <OverlayContext.Provider value={!!outfitId || !!garmentId || !!settings || stats || savedOpen || !!chat.openId}>
+          <OverlayContext.Provider value={!!outfitId || !!garmentId || !!settings || stats || savedOpen || !!chat.openId || launching}>
           <main className="screen" key={tab}>
             {tab === 'home' && <Home />}
             {tab === 'wardrobe' && <Wardrobe />}
@@ -84,6 +86,7 @@ function Shell() {
           {garmentId && <GarmentEditor id={garmentId} onClose={() => setGarmentId(null)} />}
           {!state.onboarded && <Onboarding onDone={(t) => nav.go(t)} />}
           {friends.sheet.open && state.onboarded && <FriendsSheet key={friends.sheet.friendId ?? friends.sheet.code ?? 'friends'} />}
+          <StreakLaunch onActive={setLaunching} />
           <div className="toasts" aria-live="polite">
             {toasts.map((t) => <div key={t.id} className={cx('toast', t.tone === 'error' && 'error')}>{t.text}</div>)}
           </div>

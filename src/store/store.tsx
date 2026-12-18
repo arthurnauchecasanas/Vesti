@@ -9,7 +9,7 @@ import { generateLocal, canGenerate, type StyleContext } from '../services/styli
 import { parseOccasion } from '../services/stylist/occasion';
 import { resolveAI, AIError, type StylistAI } from '../services/ai';
 import { uid, todayKey, isToday } from '../lib/util';
-import { patchLabel, checkIn, emptyStreak, normalizeStreak, reconcile, MILESTONES, type PatchId, type Streak } from '../services/streak/streak';
+import { checkIn, emptyStreak, normalizeStreak, reconcile, type PatchId, type Streak } from '../services/streak/streak';
 
 /** Longest name I can give to a look. */
 export const MAX_OUTFIT_NAME = 40;
@@ -133,7 +133,7 @@ function reducer(s: AppState, a: Action): AppState {
 export const streakOf = (s: AppState): Streak => s.streak ?? emptyStreak();
 const withStreak = (s: AppState, next: Streak) => (next === s.streak ? s : { ...s, streak: next });
 
-/** Light actions that make today count for the series (opening the look of the day dispatches 'checkIn'). */
+/** Light actions that make today count for the series (opening the app already dispatches 'checkIn'). */
 const COUNTS = new Set<Action['type']>(['addGarment', 'updateGarment', 'updateItems', 'feedback', 'toggleSave', 'wear', 'setDirty']);
 function root(s: AppState, a: Action): AppState {
   const next = reducer(s, a);
@@ -245,19 +245,25 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
       quietState.current = next;
       saveMeta(userId, { ...loadMeta(userId), updatedAt: remote.updatedAt, synced: true });
       dispatch({ type: 'replace', state: next });
+      // The copy from the other device may not have counted today yet.
+      if (next.onboarded) dispatch({ type: 'checkIn' });
     }).catch((e) => { if (e instanceof AccountError && e.status === 401) onExpiredRef.current?.(); });
     const online = () => { if (!loadMeta(userId).synced) schedulePush(300); };
     window.addEventListener('online', online);
     return () => { alive = false; window.removeEventListener('online', online); clearTimeout(pushTimer.current); };
   }, [userId, token, schedulePush]);
 
-  // Series: apply missed days when the app opens or comes back to the foreground (the day may have changed).
+  // Series: opening the app is enough to count the day (the launch animation plays on its own, see StreakLaunch).
+  // Also when the app comes back to the foreground on a new day, and right after onboarding.
+  // Before onboarding, only apply missed days.
+  const onboarded = state.onboarded;
   useEffect(() => {
-    dispatch({ type: 'streakSync' });
-    const on = () => { if (document.visibilityState === 'visible') dispatch({ type: 'streakSync' }); };
+    const open = () => dispatch({ type: stateRef.current.onboarded ? 'checkIn' : 'streakSync' });
+    open();
+    const on = () => { if (document.visibilityState === 'visible') open(); };
     document.addEventListener('visibilitychange', on);
     return () => document.removeEventListener('visibilitychange', on);
-  }, []);
+  }, [onboarded]);
 
   const flush = useCallback(async () => { clearTimeout(pushTimer.current); return runPush(); }, [runPush]);
 
@@ -272,18 +278,6 @@ export function VestiProvider({ children, account, onExpired }: { children: Reac
     setToasts((t) => [...t, { id, text, tone }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3600);
   }, []);
-
-  // A day that just counted gets a short toast, wherever the user is (the home patch animates on its own).
-  const lastNotice = useRef(streakOf(state).notice?.id);
-  useEffect(() => {
-    const n = streakOf(state).notice;
-    if (!n || n.id === lastNotice.current || n.day !== todayKey()) return;
-    lastNotice.current = n.id;
-    const e = n.event;
-    if (e.kind === 'up') toast(e.count === 1 ? '🧵 Série lancée ! Reviens demain pour la continuer.' : `🧵 ${e.count} jours d’affilée !`);
-    else if (e.kind === 'freeze-earned') toast(`🧵 ${e.count} jours ! Tu gagnes un gel de série ❄️`);
-    else if (e.kind === 'milestone') toast(`🏅 ${e.days} jours : nouveau patch « ${patchLabel(MILESTONES.find((m) => m.days === e.days)!.patch)} » !`);
-  }, [state, toast]);
 
   const styleContext = useCallback((): StyleContext => {
     const s = stateRef.current;
